@@ -72,4 +72,4 @@ Open an issue with the "Review comment" template, or see [CONTRIBUTING.md](CONTR
 
 ## How to cite
 
-See [CITATION.cff](CITATION.cff). Each release is archived on Zenodo with a DOI.
+See [CITATION.cff](CITATION.cff). DOI of version 1.0.0: https://doi.org/10.5281/zenodo.25571586. Each release is archived on Zenodo with a DOI.

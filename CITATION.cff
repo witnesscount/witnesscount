@@ -2,7 +2,8 @@ cff-version: 1.2.0
 message: "If you use or discuss this work, please cite it as below."
 title: "WitnessCount: paper-first elections with an independent encrypted record (concept, white paper, DP-1b technical note and teaching demonstrator)"
 version: "1.0.0"
-date-released: "2026-12-31"
+date-released: "2026-12-23"
+doi: "10.5281/zenodo.25571586"
 license: ["CC-BY-4.0", "Apache-2.0"]
 authors:
   - name: "WitnessCount project"
