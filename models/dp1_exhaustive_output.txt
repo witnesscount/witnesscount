@@ -1,0 +1,20 @@
+== toy group p=11, q=5, g=3
+   mode: full enumeration of all strategies
+   C0 negative control (module without eps-shift): strategies flagged as leaking: 60/60  (must be > 0: the test can detect a channel)
+   C1 correctness (all runs verify): True
+   C2 forward sanitization: strategies checked: 1250
+   C2 strategies whose output distribution != honest: 0
+   C3 DP-1: module steers public bit to chosen value (cases): 2500/2500
+   C4 DP-1b: committed module strategies checked: 1250
+   C4 committed module strategies whose output != honest: 0
+   C5 DP-1b with NON-hiding commitment: scanner steers public bit (cases): 2500/2500  (control: P3 for DP-1b needs a hiding commitment)
+== toy group p=23, q=11, g=2
+   mode: 150 random strategies per vote value; module/scanner randomness still fully enumerated
+   C0 negative control (module without eps-shift): strategies flagged as leaking: 60/60  (must be > 0: the test can detect a channel)
+   C1 correctness (all runs verify): True
+   C2 forward sanitization: strategies checked: 300
+   C2 strategies whose output distribution != honest: 0
+   C3 DP-1: module steers public bit to chosen value (cases): 58564/58564
+   C4 DP-1b: committed module strategies checked: 300
+   C4 committed module strategies whose output != honest: 0
+   C5 DP-1b with NON-hiding commitment: scanner steers public bit (cases): 600/600  (control: P3 for DP-1b needs a hiding commitment)

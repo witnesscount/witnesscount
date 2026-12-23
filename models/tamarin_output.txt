@@ -1,0 +1,28 @@
+=== tamarin-prover --prove dp1_answer_once.spthy
+summary of summaries:
+analyzed: dp1_answer_once.spthy
+  processing time: 0.33s
+  
+  executable (exists-trace): verified (4 steps)
+  vote_secrecy (all-traces): verified (5 steps)
+=== tamarin-prover --prove -D=MANY dp1_answer_once.spthy
+summary of summaries:
+analyzed: dp1_answer_once.spthy
+  processing time: 0.55s
+  
+  executable (exists-trace): verified (4 steps)
+  vote_secrecy (all-traces): falsified - found trace (7 steps)
+=== tamarin-prover --prove dp1b_commit_first.spthy
+summary of summaries:
+analyzed: dp1b_commit_first.spthy
+  processing time: 0.17s
+  
+  executable (exists-trace): verified (5 steps)
+  seed_independent (all-traces): falsified - found trace (5 steps)
+=== tamarin-prover --prove -D=DP1B dp1b_commit_first.spthy
+summary of summaries:
+analyzed: dp1b_commit_first.spthy
+  processing time: 0.23s
+  
+  executable (exists-trace): verified (6 steps)
+  seed_independent (all-traces): verified (3 steps)

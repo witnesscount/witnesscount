@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use or discuss this work, please cite it as below."
+title: "WitnessCount: paper-first elections with an independent encrypted record (concept, white paper, DP-1b technical note and teaching demonstrator)"
+version: "1.0.0"
+date-released: "2026-12-31"
+license: ["CC-BY-4.0", "Apache-2.0"]
+authors:
+  - name: "WitnessCount project"
+keywords: ["elections", "end-to-end verifiability", "risk-limiting audit", "reverse firewall", "ElectionGuard", "paper ballots", "sortition"]
+abstract: "An open set of rules for verifiable paper elections in three layers: Paper+ rules with witnesses by lot and pre-defined consequences; ready open-source tools (ElectionGuard, VxSuite, Arlo) for an optional encrypted record; and a proposed addition to ElectionGuard (DP-1b). Prepared with the help of an AI system; not yet reviewed by human experts."

@@ -1,0 +1,62 @@
+theory DP1b_CommitFirst
+/*
+  DP-1 vs DP-1b, symbolic model 2: "the module's randomness cannot depend on the
+  scanner's first message". Stage 2 of the "verification and recognition" programme.
+
+  Threat: honest scanner C4, MALICIOUS control module C4K (= adversary).
+  Grinding (choosing r2 after seeing alpha until public bits carry a message) is a
+  probabilistic attack that symbolic tools cannot express directly. Its PRECONDITION
+  is symbolic: the module's randomness is a function of the scanner's message.
+  We check that precondition with Tamarin's subterm operator (<<):
+     DP-1  (default):  the module receives alpha, then supplies its seed.
+     DP-1b (-D=DP1B):  the module first sends h(seed); the scanner only then sends
+                        alpha; the module reveals seed; the scanner checks h(seed)
+                        and only then answers and signs (unique signature).
+  Lemma seed_independent: for every record the scanner signs, alpha is NOT a
+  subterm of the module's seed.
+  Run:  tamarin-prover --prove dp1b_commit_first.spthy           (DP-1: falsified)
+        tamarin-prover --prove -D=DP1B dp1b_commit_first.spthy   (DP-1b: verified)
+*/
+begin
+
+builtins: hashing, signing
+
+rule Scanner_Key:
+  [ Fr(~ks) ] --[ OnlyOnce() ]-> [ !ScanKey(~ks), Out(pk(~ks)) ]
+
+#ifdef DP1B
+rule Scanner_GetCommit:
+  [ Fr(~id), In(<'commit', hm>) ] --> [ WaitAlpha(~id, hm) ]
+
+rule Scanner_First:
+  [ WaitAlpha(id, hm), Fr(~al) ]
+  --[ First(id, ~al) ]->
+  [ WaitSeed(id, hm, ~al), Out(<'first', id, ~al>) ]
+
+rule Scanner_CheckAndSign:
+  [ WaitSeed(id, hm, al), In(<'reveal', id, seed>), !ScanKey(ks) ]
+  --[ Eq(h(seed), hm), Signed(id, al, seed) ]->
+  [ Out(sign(<id, al, seed>, ks)) ]
+
+restriction eq: "All x y #i. Eq(x, y) @ i ==> x = y"
+#else
+rule Scanner_First:
+  [ Fr(~id), Fr(~al) ]
+  --[ First(~id, ~al) ]->
+  [ WaitSeed(~id, ~al), Out(<'first', ~id, ~al>) ]
+
+rule Scanner_Sign:
+  [ WaitSeed(id, al), In(<'seed', id, seed>), !ScanKey(ks) ]
+  --[ Signed(id, al, seed) ]->
+  [ Out(sign(<id, al, seed>, ks)) ]
+#endif
+
+restriction one_key: "All #i #j. OnlyOnce() @ i & OnlyOnce() @ j ==> #i = #j"
+
+lemma executable: exists-trace
+  "Ex id al s #i. Signed(id, al, s) @ i"
+
+lemma seed_independent:
+  "All id al s #i. Signed(id, al, s) @ i ==> not (al << s)"
+
+end

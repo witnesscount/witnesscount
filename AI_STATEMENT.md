@@ -1,0 +1,9 @@
+# Statement on the use of AI
+
+1. **Who prepared the materials.** All documents, code and models in this repository were prepared by the project's author(s) with the help of an AI system, **Claude (Anthropic)**. The AI drafted most of the text and code, performed literature searches, wrote the proofs and the machine checks, and translated the texts.
+2. **Roles the AI played.** During the design work the AI played the role of an interdisciplinary review group (cryptography, election law, comparative politics, information security, election observation). The three adversarial rounds (40, 25 and 15 attack scenarios) were run by the project's author in **separate AI sessions** with an attacker role. **They are not independent human reviews**, and we never describe them as "external" or "expert" reviews.
+3. **What has not happened yet.** No human specialist has reviewed the design, the proofs or the code as of this release. Nothing here should be read as having been checked, endorsed or approved by experts.
+4. **Responsibility.** The AI is not an author. Responsibility for every statement lies with the project's author(s), who are expected to understand and be able to explain what is published.
+5. **Translations.** German and Russian translations were made with the help of AI and have not yet been checked by native-speaker reviewers.
+6. **Publications.** Before submitting any paper based on this work, we check and follow the venue's and publisher's rules on AI use (for example, Springer Nature does not accept AI as an author and asks authors to disclose its use).
+7. **Corrections.** If you find an error — including an error typical of AI-generated text, such as a wrong or non-existent reference — please report it (see [CONTRIBUTING.md](CONTRIBUTING.md)). It will be recorded in [REVIEW_LOG.md](REVIEW_LOG.md).

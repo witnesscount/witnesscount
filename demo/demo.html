@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demonstrator: test election with end-to-end verification</title>
+<meta name="claude:search" content="Teaching demonstrator of a polling station for voting with end-to-end verifiability: paper ballot, encryption by two devices, a key held by three key holders, a public log. You can find your code, verify the result at three levels and run teaching attacks. Similar to ElectionGuard and Helios.">
+<style>:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2329;--muted:#66707a;--line:#dcdad3;--accent:#1f5f8b;--ok:#1d7a46;--bad:#b3261e;--warn:#8a5a00;--l1:#1d7a46;--l2:#8a5a00;--l3:#1f5f8b}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#17324a;color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+header h1{font-size:18px;margin:0;font-weight:600}#phase{font-size:13px;opacity:.85}#orgToggle{background:transparent;color:#fff;border:1px solid #fff6}
+#tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 12px;background:#e9e7e0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tab{border:1px solid transparent;background:transparent;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--ink)}.tab.on{background:#fff;border-color:var(--line);font-weight:600}
+main{max-width:1040px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.card h2,.card h3,.card h4{margin:.2em 0 .5em}.hero{background:#eef4f8}.big{font-size:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+label{display:block;margin:6px 0}input,textarea,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+label>input:not([type=radio]):not([type=checkbox]),label>textarea{display:block;width:100%;margin-top:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.row input{flex:1;min-width:120px}
+button{font:inherit;padding:8px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;margin:3px 2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.danger{color:var(--bad);border-color:#e3b9b6}button:disabled{opacity:.5;cursor:default}
+button.huge{font-size:19px;padding:14px 22px}.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.note{color:var(--muted);font-size:14px}.small{font-size:13px}.muted{color:var(--muted)}.warn{color:var(--warn)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(20px,4.5vw,32px);letter-spacing:.06em;background:#f1efe8;border:1px dashed #b9b5a8;border-radius:8px;padding:10px 14px;display:inline-block;margin:4px 0 10px}
+.booth{text-align:left}fieldset{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:8px 12px}legend{font-weight:600;padding:0 4px}
+.opt{font-size:19px;padding:6px 2px}.opt input{transform:scale(1.4);margin-right:10px}.interp{font-size:19px}
+.counters{display:flex;gap:18px;flex-wrap:wrap;font-size:15px}.numrow{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:520px}.numrow input{width:7em}
+.t3{border-collapse:collapse;width:100%;max-width:620px}.t3 td,.t3 th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}.t3 tr.sub td{background:#f4f2ec;font-weight:600}.t3 tr.bad td{color:var(--bad);font-weight:600}
+.trig,.vres{list-style:none;padding:0;margin:6px 0}.trig li,.vres li{padding:5px 0;border-bottom:1px solid #eee}
+.lvl{display:inline-block;min-width:1.6em;text-align:center;border-radius:5px;color:#fff;font-size:12px;padding:1px 5px;margin-right:4px}.lvl.l1{background:var(--l1)}.lvl.l2{background:var(--l2)}.lvl.l3{background:var(--l3)}
+.subtabs button.on{background:var(--accent);color:#fff}.board{display:flex;flex-wrap:wrap;gap:6px 14px;font-family:ui-monospace,Menlo,monospace;font-size:18px}.board .chal{color:var(--muted)}
+.witness{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:8px 0}.attack h4{margin-bottom:2px}.devices{margin-top:10px;font-size:14px}
+.filebtn{display:inline-block;border:1px solid var(--line);border-radius:7px;padding:7px 12px;cursor:pointer;margin:3px}.filebtn input{display:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;z-index:20}#toast.show{opacity:.95}
+progress{width:100%;max-width:400px}
+#printArea{display:none}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing #printArea{display:block}
+ .pballot{page-break-inside:avoid;border:1px solid #000;padding:10px 16px;margin:0 0 10px;width:48%;display:inline-block;vertical-align:top;margin-right:1%}.pbox{font-size:18px;margin:4px 0}
+ .pcards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.pcard{border:1px dashed #000;padding:12px;height:4.2cm;font-size:14px}
+ .pmemo,.psurvey{page-break-after:always;font-size:16px}.pmemo h2{font-size:24px}}
+</style></head><body>
+<header><h1>Test election with end-to-end verification</h1><span id="phase"></span><button id="orgToggle">Organiser mode</button></header>
+<nav id="tabs"></nav><main id="main"></main><div id="toast"></div><div id="printArea"></div>
+<script id="embedded-record" type="application/json">null</script>
+<script>
+'use strict';
+// WitnessCount project. Teaching demonstrator of a polling station following the project specification and protocol DP-1b.
+// One file, no server and no external libraries. Not for real elections.
+const PARAMS = {"main": {"bits": 4096, "seed": "Sistema golosovaniya / demonstrator / 2026 / main", "counter": 4102, "p": "f25e309dd5fe547205a3eff67516c17b40e10d638d432ad4e477a12376a7a63fb5d9412a9cbc30bce3595cc717b9c45a4ed979d53955ddb8a368f7fb90d19a0b69ac33b53bb7eb4a2a52c3f208b4d0a15224c24b41eea29815ef1a9e936fa8305faddd922951347ab8c2495501c17d2dc172bb4fa36d3d2bcb22c3d2e0727ca53a667c1c85710e3729c3b206f75f7247bb5033dda72647c3c514f9273cf4ccb27f1e7830a106452ab411825787efe528c09bc84222a293761fe32e86b5130e3996cb8e2c37d294de8da5b5b2ad79d693cf1a48f0c510c0c2eb78fd11d878950dd57ad6909d6d910fd4f78085b72a4cc30b0505512c1b7af901843f19de14fb7768d5190eb7c75b84fbf7712cd1be70bd07b02ef517c882fb2b8ea9885ee84e0e64ea971002ace2efee2914ffe011a9675b5ddc5e05822956703cffd02b99f74a1e03268760cf38804b8c1bf7a5d78064be6dfd6fc6f0851459da7a777732c6c27be281fd4e196b44ff18f4e7ae5ee628e5b4b472f433988d423681e9becb27b8b220664063a3ac5f83527c171f05ab98601d6fe8f46add7a80683669a9cc1804c2edaba8b6398db6997ac7350ab1b31334f29a6d872f9e840f13b56dc62b0221ca05afdcf8f8f00d1cb86ef04cfece869ec1b58ee2cef80f02fa537d0a74d8e7f467262208bfe4754090bffa39eeb720b9156f4925c08a835f596dc05a4d0d5f", "g": "1c0738e214a95b7759b91a69cfaaba3f92aeaf433b024f2065ab3d5c401051271740baf783b0782002e9c9ca599b7dccd0f07623e58239276b15a79fdd22632f922a729f6e1cee4fd7a0a975e72b0a56b4d708b3e6bf5a037691b2e5d47af0725fc1f28c3bb1020bf383baad6681fbc78dcb356d9105f4159f2e6dedd1237af3ab63f3ca38bd2f3e70156f4df4f432ea7443385b212d6d6aeb860b3e315adff6f3e12d54f41eed7a7368d67133782302cf14d0abb30dd7bba2f8fd68f21e95c7f7195fa9633e0445e6556b4978c03b0672b0c32d75488b33dbd34184e9c7186d0389b2bd3c7966d119afeb34aee3dbf726e0454ba1563cde5db3a5012039db80d4f3f150c55049af76ea76b24fd4b5d0e2390cd423e732475ea0209bace3e8a900e2eb007db8f442b6e33469de345c6359c9dc9e2da3bdacbd459c184c36927416d420d4b67eab649974fbf48a3ba4942fdd7387fc21ee6649274cf9247c4f1ca4dda8acd46742bd6f88aa07b18059b4b56766c1ed3eebe864a1fefcf96bd0abab0f4eb734016f86cfbc32e12cd625f02903b6c2c8ad6e24205b0e7d71ba76c4867244a37747abb94788ce7aa687dd4ac60c3f218fdd8b9465b39956775133febb1f43397e4bb9f96429bcef739ccb1b2bb1d74843b21dc9ae39668e1c1254edf56a08b7dfb5b4c0fc4f445d01cf2991eeb95944c9856c87294e47f3618cf855"}, "lab": {"bits": 1024, "seed": "Sistema golosovaniya / demonstrator / 2026 / lab", "counter": 31, "p": "cf5071a502062ec9729757e2593bcc4181a241d7bfbb18c5fe629854df24932667c0b7fe9ddc7986d4f36e47b04616266074abf971e051c6d017d2ae93726b5a9eeb889c4359b87883bfd673aad851f15ffe22bd8d1eec6dd02951a3ae63b75690479c4adf1c8c724ee6975c77921c1c6646d94778a1b6486c931133f33b1c0f", "g": "8c2b82569fb2d4cea5122276bd8f97d4c887404466f438bfd01a1547fe80307744bed9b61dcef1fe7861c509c2f825d6f2f3eda16c72783bcf5e9e027f6f8237beec5e846c2709a7a703d01520fdcacae428ab0fc03a7426c2535a7e70ab0a99fef3d8a0075a27ee4b5cf0c94903ca74b4184bf7aaf12944808e986aba2f12a4"}};
+// ===================== CORE: cryptography and data of the demonstrator =====================
+// Implements (for teaching) the project specification: exponential ElGamal, protocol DP-1b (scanner C4 + control module C4K),
+// threshold keys 2 of 3 (Feldman), partial decryptions with Chaum–Pedersen proofs,
+// Schnorr signatures of the devices, a log on a Merkle tree (RFC 9162), station closing report, witnesses, triggers.
+
+// ---------- SHA-256 (synchronous implementation, so as not to depend on WebCrypto in loops) ----------
+const SHA256 = (() => {
+  const K = new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+  return function (msg) {
+    const l = msg.length, bitLen = l * 8;
+    const withPad = ((l + 9 + 63) >> 6) << 6;
+    const buf = new Uint8Array(withPad); buf.set(msg); buf[l] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(withPad - 4, bitLen >>> 0); dv.setUint32(withPad - 8, Math.floor(bitLen / 4294967296));
+    let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+    const w = new Uint32Array(64);
+    for (let off = 0; off < withPad; off += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const a = w[i-15], b = w[i-2];
+        const s0 = ((a>>>7)|(a<<25)) ^ ((a>>>18)|(a<<14)) ^ (a>>>3);
+        const s1 = ((b>>>17)|(b<<15)) ^ ((b>>>19)|(b<<13)) ^ (b>>>10);
+        w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+      }
+      let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+        const mj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + mj) | 0;
+        h=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+      }
+      h0=(h0+a)|0; h1=(h1+b)|0; h2=(h2+c)|0; h3=(h3+d)|0; h4=(h4+e)|0; h5=(h5+f)|0; h6=(h6+g)|0; h7=(h7+h)|0;
+    }
+    const out = new Uint8Array(32), odv = new DataView(out.buffer);
+    [h0,h1,h2,h3,h4,h5,h6,h7].forEach((x, i) => odv.setUint32(i * 4, x >>> 0));
+    return out;
+  };
+})();
+
+const TE = new TextEncoder();
+const utf8 = s => TE.encode(s);
+const bytesToHex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+const hexToBytes = h => { if (h.length % 2) h = '0' + h; const o = new Uint8Array(h.length / 2); for (let i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; };
+const big = h => BigInt('0x' + (h || '0'));
+const hx = x => x.toString(16);
+function concatBytes(arrs) { let n = 0; for (const a of arrs) n += a.length; const o = new Uint8Array(n); let k = 0; for (const a of arrs) { o.set(a, k); k += a.length; } return o; }
+function sha256hex(bytes) { return bytesToHex(SHA256(bytes)); }
+
+// Encoding for hashing: integer -> 0x01 | length(4) | big-endian; string -> 0x02 | length(4) | utf8
+function encItem(x) {
+  let tag, b;
+  if (typeof x === 'bigint') { tag = 1; b = x === 0n ? new Uint8Array([0]) : hexToBytes(x.toString(16)); }
+  else if (typeof x === 'number') { tag = 1; b = x === 0 ? new Uint8Array([0]) : hexToBytes(x.toString(16)); }
+  else { tag = 2; b = utf8(String(x)); }
+  const h = new Uint8Array(5); h[0] = tag; new DataView(h.buffer).setUint32(1, b.length);
+  return concatBytes([h, b]);
+}
+function Hbytes(tag, ...items) { return SHA256(concatBytes([encItem(tag), ...items.map(encItem)])); }
+function Hint(tag, ...items) { return big(bytesToHex(Hbytes(tag, ...items))); }
+
+// Canonical JSON (keys sorted, no spaces) — matches json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=False)
+function canon(o) {
+  if (o === null) return 'null';
+  if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']';
+  if (typeof o === 'object') return '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}';
+  if (typeof o === 'string') return JSON.stringify(o);
+  if (typeof o === 'number') { if (!Number.isInteger(o)) throw new Error('integers only'); return String(o); }
+  if (typeof o === 'boolean') return o ? 'true' : 'false';
+  throw new Error('unsupported type ' + typeof o);
+}
+const digestInt = o => big(sha256hex(utf8(canon(o))));
+
+// Base32 (RFC 4648) of the first 100 bits -> 20 characters
+function code20(hexStr) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = ''; for (const ch of hexStr.slice(0, 26)) bits += parseInt(ch, 16).toString(2).padStart(4, '0');
+  let s = ''; for (let i = 0; i < 20; i++) s += A[parseInt(bits.substr(i * 5, 5), 2)];
+  return s;
+}
+const fmtCode = c => c.replace(/(.{5})/g, '$1 ').trim();
+
+// ---------- Group ----------
+function modpow(b, e, m) { let r = 1n; b %= m; if (b < 0n) b += m; while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }
+const Q_EG = (1n << 256n) - 189n; // q from ElectionGuard 2.1
+function deriveR(seed, counter, rbits) {
+  let out = []; let i = 0; let total = 0;
+  while (total * 8 < rbits) { const d = SHA256(utf8(seed + '|' + counter + '|' + i)); out.push(d); total += 32; i++; }
+  let r = big(bytesToHex(concatBytes(out))) >> BigInt(total * 8 - rbits);
+  r |= (3n << BigInt(rbits - 2)); r -= r % 2n; return r;
+}
+function makeGroup(P) { // P = {bits, seed, counter, p, g}
+  const p = big(P.p), g = big(P.g), q = Q_EG;
+  const G = { name: P.name || '', bits: P.bits, seed: P.seed, counter: P.counter, p, q, g };
+  G.ginv = modpow(g, q - 1n, p);
+  G.pw = (b, e) => modpow(b, ((e % q) + q) % q, p);
+  G.mul = (a, b) => a * b % p;
+  G.rnd = () => { const a = new Uint8Array(48); crypto.getRandomValues(a); return big(bytesToHex(a)) % q; };
+  G.Hq = (tag, ...items) => Hint(tag, ...items) % q;
+  return G;
+}
+function isProbablePrime(n, rounds) {
+  for (const sp of [3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]) if (n % sp === 0n) return n === sp;
+  let d = n - 1n, s = 0; while (d % 2n === 0n) { d /= 2n; s++; }
+  for (let i = 0; i < rounds; i++) {
+    const a = 2n + Hint('mr', i, n) % (n - 3n);
+    let x = modpow(a, d, n); if (x === 1n || x === n - 1n) continue;
+    let ok = false; for (let j = 0; j < s - 1; j++) { x = x * x % n; if (x === n - 1n) { ok = true; break; } }
+    if (!ok) return false;
+  }
+  return true;
+}
+// Parameter check: p is derived from a public seed (nothing up my sleeve), p and q are prime, g has order q
+function checkGroupParams(P, rounds = 8) {
+  const q = Q_EG, p = big(P.p), g = big(P.g);
+  const r = deriveR(P.seed, P.counter, P.bits - 256);
+  const res = [];
+  res.push(['p = q·r + 1, where r is derived from the public seed “' + P.seed + '“ and counter ' + P.counter, p === q * r + 1n]);
+  res.push(['p has ' + P.bits + ' bits', p.toString(2).length === P.bits]);
+  res.push(['g = 2^r mod p and g ≠ 1', g === modpow(2n, r, p) && g !== 1n]);
+  res.push(['g^q = 1 (the order of g is q)', modpow(g, q, p) === 1n]);
+  res.push(['p is prime (Miller–Rabin test, ' + rounds + ' rounds)', isProbablePrime(p, rounds)]);
+  return res;
+}
+
+// ---------- Schnorr signatures (keys of the devices and the log operator) ----------
+function keygen(G) { const x = G.rnd(); return { sk: hx(x), pk: hx(G.pw(G.g, x)) }; }
+function sign(G, skHex, obj) {
+  const x = big(skHex), pk = G.pw(G.g, x), k = G.rnd(), R = G.pw(G.g, k);
+  const e = G.Hq('sig', pk, R, digestInt(obj));
+  return { e: hx(e), s: hx((k + e * x) % G.q) };
+}
+function verifySig(G, pkHex, obj, sig) {
+  try {
+    const pk = big(pkHex), e = big(sig.e), s = big(sig.s);
+    const R = G.mul(G.pw(G.g, s), G.pw(pk, G.q - e));
+    return G.Hq('sig', pk, R, digestInt(obj)) === e;
+  } catch (_) { return false; }
+}
+
+// ---------- Key ceremony: t of n Shamir with Feldman commitments ----------
+function ceremony(G, names, t) {
+  const n = names.length, guardians = [], polys = [];
+  for (let i = 1; i <= n; i++) {
+    const coef = Array.from({ length: t }, () => G.rnd());
+    polys.push(coef);
+    const commitments = coef.map(a => G.pw(G.g, a));
+    const pok = coef.map((a, k) => { const w = G.rnd(), R = G.pw(G.g, w); const c = G.Hq('pok', i, k, commitments[k], R); return { c: hx(c), u: hx((w + c * a) % G.q) }; });
+    guardians.push({ index: i, name: names[i - 1], commitments: commitments.map(hx), pok });
+  }
+  const shares = [];
+  for (let j = 1; j <= n; j++) {
+    let s = 0n;
+    for (const coef of polys) { let v = 0n, xp = 1n; for (const a of coef) { v = (v + a * xp) % G.q; xp = xp * BigInt(j) % G.q; } s = (s + v) % G.q; }
+    shares.push(s);
+  }
+  let K = 1n; for (const gd of guardians) K = G.mul(K, big(gd.commitments[0]));
+  return { pub: { n, t, guardians }, K: hx(K), shares: shares.map(hx) };
+}
+function guardianPublicShare(G, cer, j) { // K_j = Π_i Π_k C_ik^{j^k}
+  let r = 1n;
+  for (const gd of cer.guardians) { let jp = 1n; for (const C of gd.commitments) { r = G.mul(r, G.pw(big(C), jp)); jp = jp * BigInt(j) % G.q; } }
+  return r;
+}
+function lagrange(G, j, set) { let num = 1n, den = 1n; for (const m of set) if (m !== j) { num = num * BigInt(m) % G.q; den = den * ((BigInt(m - j) % G.q + G.q) % G.q) % G.q; } return num * modpow(den, G.q - 2n, G.q) % G.q; }
+
+// ---------- Protocol DP-1b: scanner (C4) ----------
+// choices: [{id, options:[{id, v}]}]; mode: 'honest' | 'leak' (hides the vote in the “simulated” branch) | 'wrong' (encrypts a different option)
+class Scanner {
+  constructor(G, K, mode = 'honest', wrongRate = 0) { this.G = G; this.K = big(K); this.mode = mode; this.wrongRate = wrongRate; }
+  commit(choices) {
+    const G = this.G, K = this.K;
+    this.wrongThis = this.mode === 'wrong' && Math.random() < this.wrongRate;
+    let enc = choices;
+    if (this.wrongThis) enc = choices.map(c => { // shift the choice to the next option in each contest
+      const idx = c.options.findIndex(o => o.v === 1);
+      return { id: c.id, options: c.options.map((o, k) => ({ id: o.id, v: k === (idx + 1) % c.options.length ? 1 : 0 })) };
+    });
+    this.sec = [];
+    const pub = enc.map(c => {
+      const sels = c.options.map(o => {
+        const v = o.v, s = 1 - v, r1 = G.rnd();
+        const alpha = G.pw(G.g, r1), beta = G.mul(v ? G.g : 1n, G.pw(K, r1));
+        const c_s = this.mode === 'leak' ? (2n * G.Hq('leak', alpha) + BigInt(v)) % G.q : G.rnd();
+        const z_s = G.rnd(), t = G.rnd();
+        const bS = s ? G.mul(beta, G.ginv) : beta;
+        const a = [0n, 0n], b = [0n, 0n];
+        a[s] = G.mul(G.pw(G.g, z_s), G.pw(alpha, G.q - c_s)); b[s] = G.mul(G.pw(K, z_s), G.pw(bS, G.q - c_s));
+        a[v] = G.pw(G.g, t); b[v] = G.pw(K, t);
+        this.sec.push({ v, r1, c_s, z_s, t, alpha, beta });
+        return { option: o.id, alpha, beta, a, b };
+      });
+      const tSum = G.rnd(); let R1 = 0n;
+      for (let k = this.sec.length - sels.length; k < this.sec.length; k++) R1 = (R1 + this.sec[k].r1) % G.q;
+      this.sec.push({ sum: true, tSum, R1 });
+      return { id: c.id, sels, sumA: G.pw(G.g, tSum), sumB: G.pw(K, tSum) };
+    });
+    this.plain = enc; this.pub = pub; this.answered = false;
+    return pub;
+  }
+  // DP-1b step 3: check the module's commitment and recompute the challenge; answer at most once (T-2)
+  respondChecked(ctx, commitment, seedHex, chal) {
+    if (this.answered) throw new Error('DP-1b: the scanner answers only once per first message');
+    if (dp1bCommitment(ctx, seedHex) !== commitment) throw new Error('DP-1b: the module opened a different seed (refusal)');
+    const mine = dp1bDerive(this.G, this.K, ctx, this.pub, seedHex).chal;
+    const same = mine.length === chal.length && mine.every((c, i) => c.sum === chal[i].sum && c.sels.every((x, k) => x === chal[i].sels[k]));
+    if (!same) throw new Error('DP-1b: the challenge does not match the committed seed (refusal)');
+    this.answered = true;
+    return this.respond(chal);
+  }
+  respond(chal) { // chal: [{id, sels:[c'], sum:c'}]
+    const G = this.G; let k = 0;
+    return chal.map(c => {
+      const sels = c.sels.map(cp => {
+        const x = this.sec[k++]; const v = x.v, s = 1 - v;
+        const cc = [0n, 0n], zz = [0n, 0n];
+        cc[s] = x.c_s; zz[s] = x.z_s;
+        cc[v] = ((cp - x.c_s) % G.q + G.q) % G.q; zz[v] = (x.t + cc[v] * x.r1) % G.q;
+        return { c: cc, z: zz };
+      });
+      const xs = this.sec[k++];
+      return { sels, sumZ: (xs.tSum + c.sum * xs.R1) % G.q };
+    });
+  }
+  revealR1() { return this.sec.filter(x => !x.sum).map(x => x.r1); }
+}
+
+// ---------- Protocol DP-1b: control module (C4K) ----------
+// DP-1b (programme stage 2): the module commits to a fresh seed BEFORE it sees the scanner's message;
+// all its randomness (r2, delta, epsilon, dS) is derived from that seed, so it cannot grind its randomness.
+function dp1bDerive(G, K, ctx, pub, seedHex) {
+  const kdf = (...items) => G.Hq('dp1b-kdf', seedHex, ctx.Q, ...items);
+  const st = pub.map(c => {
+    let aS = 1n, bS = 1n, R2 = 0n;
+    const sels = c.sels.map(x => {
+      const r2 = kdf(c.id, x.option, 'r2'), d = [kdf(c.id, x.option, 'd0'), kdf(c.id, x.option, 'd1')], e = kdf(c.id, x.option, 'e'), eps = [e, (G.q - e) % G.q];
+      const al = G.mul(x.alpha, G.pw(G.g, r2)), be = G.mul(x.beta, G.pw(K, r2));
+      const A = [0, 1].map(j => G.mul(G.mul(x.a[j], G.pw(G.g, d[j])), G.pw(al, G.q - eps[j])));
+      const B = [0, 1].map(j => G.mul(G.mul(x.b[j], G.pw(K, d[j])), G.pw(j ? G.mul(be, G.ginv) : be, G.q - eps[j])));
+      const cp = G.Hq('sel', ctx.Q, c.id, x.option, al, be, A[0], B[0], A[1], B[1]);
+      aS = G.mul(aS, al); bS = G.mul(bS, be); R2 = (R2 + r2) % G.q;
+      return { orig: x, r2, d, eps, al, be, cp };
+    });
+    const dS = kdf(c.id, 'sum');
+    const SA = G.mul(c.sumA, G.pw(G.g, dS)), SB = G.mul(c.sumB, G.pw(K, dS));
+    const cpS = G.Hq('sum', ctx.Q, c.id, aS, bS, SA, SB);
+    return { id: c.id, sels, R2, dS, cpS, orig: c };
+  });
+  return { st, chal: st.map(c => ({ id: c.id, sels: c.sels.map(s => s.cp), sum: c.cpS })) };
+}
+function dp1bCommitment(ctx, seedHex) { return bytesToHex(Hbytes('dp1b-commit', ctx.Q, seedHex)); }
+class ControlModule {
+  constructor(G, K) { this.G = G; this.K = big(K); }
+  commitSeed(ctx) { // step 0: commitment before the scanner's message
+    const a = new Uint8Array(32); crypto.getRandomValues(a); this.seed = bytesToHex(a);
+    return dp1bCommitment(ctx, this.seed);
+  }
+  sanitize(ctx, pub) { // step 2: open the seed and compute the shared challenge
+    if (!this.seed) throw new Error('DP-1b: the module has not committed to a seed');
+    const { st, chal } = dp1bDerive(this.G, this.K, ctx, pub, this.seed);
+    this.st = st; return chal;
+  }
+  finalize(ctx, resp) {
+    const G = this.G, K = this.K;
+    const contests = this.st.map((c, ci) => {
+      const r = resp[ci];
+      let aO = 1n, bO = 1n;
+      const sels = c.sels.map((s, si) => {
+        const { c: cc, z: zz } = r.sels[si], x = s.orig;
+        if ((cc[0] + cc[1]) % G.q !== s.cp) throw new Error('scanner: the sum of challenges does not match');
+        for (const j of [0, 1]) {
+          const bj = j ? G.mul(x.beta, G.ginv) : x.beta;
+          if (G.pw(G.g, zz[j]) !== G.mul(x.a[j], G.pw(x.alpha, cc[j])) || G.pw(K, zz[j]) !== G.mul(x.b[j], G.pw(bj, cc[j]))) throw new Error('the scanner gave an invalid proof');
+        }
+        aO = G.mul(aO, x.alpha); bO = G.mul(bO, x.beta);
+        return { option: x.option, alpha: hx(s.al), beta: hx(s.be),
+          c0: hx((cc[0] + s.eps[0]) % G.q), c1: hx((cc[1] + s.eps[1]) % G.q),
+          z0: hx((zz[0] + s.d[0] + s.r2 * cc[0]) % G.q), z1: hx((zz[1] + s.d[1] + s.r2 * cc[1]) % G.q) };
+      });
+      // check the scanner’s answer for the sum
+      if (G.pw(G.g, r.sumZ) !== G.mul(c.orig.sumA, G.pw(aO, c.cpS)) || G.pw(K, r.sumZ) !== G.mul(c.orig.sumB, G.pw(G.mul(bO, G.ginv), c.cpS))) throw new Error('the scanner gave an invalid proof for the sum');
+      return { id: c.id, selections: sels, sum: { c: hx(c.cpS), z: hx((r.sumZ + c.dS + c.cpS * c.R2) % G.q) } };
+    });
+    return contests;
+  }
+  revealR2() { const o = []; for (const c of this.st) for (const s of c.sels) o.push(s.r2); return o; }
+}
+
+// “Scanner alone” mode (as before the control module / with the module switched off) — for the lab
+function scannerAlone(G, ctx, scanner, choices) {
+  const pub = scanner.commit(choices);
+  const chal = pub.map(c => {
+    let aS = 1n, bS = 1n; for (const x of c.sels) { aS = G.mul(aS, x.alpha); bS = G.mul(bS, x.beta); }
+    return { id: c.id, sels: c.sels.map(x => G.Hq('sel', ctx.Q, c.id, x.option, x.alpha, x.beta, x.a[0], x.b[0], x.a[1], x.b[1])), sum: G.Hq('sum', ctx.Q, c.id, aS, bS, c.sumA, c.sumB) };
+  });
+  const resp = scanner.respond(chal);
+  return pub.map((c, ci) => ({ id: c.id, selections: c.sels.map((x, si) => ({ option: x.option, alpha: hx(x.alpha), beta: hx(x.beta),
+    c0: hx(resp[ci].sels[si].c[0]), c1: hx(resp[ci].sels[si].c[1]), z0: hx(resp[ci].sels[si].z[0]), z1: hx(resp[ci].sels[si].z[1]) })),
+    sum: { c: hx(chal[ci].sum), z: hx(resp[ci].sumZ) } }));
+}
+
+function ballotCode(G, ctx, contests, epoch) {
+  const items = [];
+  for (const c of contests) { items.push(c.id); for (const s of c.selections) items.push(s.option, big(s.alpha), big(s.beta), big(s.c0), big(s.c1), big(s.z0), big(s.z1)); items.push(big(c.sum.c), big(c.sum.z)); }
+  return bytesToHex(Hbytes('code', ctx.Q, ctx.precinct, ctx.kit, epoch, ...items));
+}
+
+// Full cycle of one ballot through two devices (DP-1b). Returns the record body (without signatures), secrets for “challenge” and what the scanner saw.
+function processBallot(G, ctx, scanner, control, choices) {
+  const commitment = control.commitSeed(ctx);               // DP-1b step 0
+  const pub = scanner.commit(choices);                       // step 1
+  const chal = control.sanitize(ctx, pub);                   // step 2
+  const resp = scanner.respondChecked(ctx, commitment, control.seed, chal); // step 3
+  const contests = control.finalize(ctx, resp);              // step 4
+  const code = ballotCode(G, ctx, contests, 1);
+  return { contests, code, r1: scanner.revealR1(), r2: control.revealR2(), encryptedPlain: scanner.plain, wrong: scanner.wrongThis };
+}
+
+// ---------- Verification of one ballot ----------
+function inGroup(G, x) { return x > 0n && x < G.p && G.pw(x, G.q) === 1n; }
+function verifyBallotProofs(G, ctx, rec) {
+  const K = big(ctx.K);
+  for (const c of rec.contests) {
+    let aS = 1n, bS = 1n;
+    for (const s of c.selections) {
+      const al = big(s.alpha), be = big(s.beta), cc = [big(s.c0), big(s.c1)], zz = [big(s.z0), big(s.z1)];
+      if (!inGroup(G, al) || !inGroup(G, be)) return 'ciphertext outside the group';
+      const A = [0, 1].map(j => G.mul(G.pw(G.g, zz[j]), G.pw(al, G.q - cc[j])));
+      const B = [0, 1].map(j => G.mul(G.pw(K, zz[j]), G.pw(j ? G.mul(be, G.ginv) : be, G.q - cc[j])));
+      if ((cc[0] + cc[1]) % G.q !== G.Hq('sel', ctx.Q, c.id, s.option, al, be, A[0], B[0], A[1], B[1])) return 'proof “0 or 1” does not verify (contest ' + c.id + ', option ' + s.option + ')';
+      aS = G.mul(aS, al); bS = G.mul(bS, be);
+    }
+    const cS = big(c.sum.c), zS = big(c.sum.z);
+    const SA = G.mul(G.pw(G.g, zS), G.pw(aS, G.q - cS)), SB = G.mul(G.pw(K, zS), G.pw(G.mul(bS, G.ginv), G.q - cS));
+    if (cS !== G.Hq('sum', ctx.Q, c.id, aS, bS, SA, SB)) return 'proof “exactly one option selected” does not verify (contest ' + c.id + ')';
+  }
+  return null;
+}
+function verifyReveal(G, ctx, rec) { // for a challenged ballot: ciphertexts match the revealed choice
+  const K = big(ctx.K); let k = 0; const plain = [];
+  for (const c of rec.contests) for (const s of c.selections) {
+    const rv = rec.reveal[k++]; const r = (big(rv.r1) + big(rv.r2)) % G.q;
+    if (rv.contest !== c.id || rv.option !== s.option) return { err: 'the opening does not match the order of options' };
+    if (G.pw(G.g, r) !== big(s.alpha) || G.mul(rv.v ? G.g : 1n, G.pw(K, r)) !== big(s.beta)) return { err: 'the revealed random numbers do not give the published ciphertext (contest ' + c.id + ', option ' + s.option + ')' };
+    if (rv.v === 1) plain.push([c.id, s.option]);
+  }
+  return { plain };
+}
+
+// ---------- Log: Merkle tree per RFC 9162 ----------
+function leafHash(obj) { return SHA256(concatBytes([new Uint8Array([0]), utf8(canon(obj))])); }
+function nodeHash(l, r) { return SHA256(concatBytes([new Uint8Array([1]), l, r])); }
+function mth(leaves) { // leaves: array of leaf hashes
+  const n = leaves.length;
+  if (n === 0) return SHA256(new Uint8Array(0));
+  if (n === 1) return leaves[0];
+  let k = 1; while (k * 2 < n) k *= 2;
+  return nodeHash(mth(leaves.slice(0, k)), mth(leaves.slice(k)));
+}
+function auditPath(leaves, m) { // inclusion path of leaf m (RFC 9162 §2.1.3)
+  const n = leaves.length; if (n <= 1) return [];
+  let k = 1; while (k * 2 < n) k *= 2;
+  if (m < k) return [...auditPath(leaves.slice(0, k), m), { side: 'R', hash: mth(leaves.slice(k)) }];
+  return [...auditPath(leaves.slice(k), m - k), { side: 'L', hash: mth(leaves.slice(0, k)) }];
+}
+const merkleRootHex = objs => bytesToHex(mth(objs.map(leafHash)));
+
+// Order of log entries (identical in both verifier implementations)
+function logEntries(R) {
+  const e = [
+    { kind: 'manifest', manifest: R.manifest },
+    { kind: 'ceremony', group: R.group, ceremony: R.ceremony, K: R.K, Q: R.Q },
+    { kind: 'devices', devices: R.devices },
+    { kind: 'lottery', lottery: R.lottery },
+  ];
+  for (const r of R.records) e.push({ kind: 'record', record: r });
+  e.push({ kind: 'closing_report', report: R.closing_report });
+  for (const w of R.witness_statements) e.push({ kind: 'witness', statement: w });
+  if (R.tally) e.push({ kind: 'tally', tally: R.tally });
+  return e;
+}
+
+// ---------- Drawing lots: the hash of all contributions selects the numbers ----------
+function drawLots(contributions, N, k, tag) {
+  const seed = sha256hex(utf8(canon({ tag, contributions })));
+  const chosen = []; let i = 0;
+  while (chosen.length < Math.min(k, N)) { const x = Number(big(sha256hex(utf8(seed + '|' + i))) % BigInt(N)) + 1; if (!chosen.includes(x)) chosen.push(x); i++; }
+  return { seed, chosen };
+}
+
+// ---------- Results, witnessing, triggers ----------
+function fingerprint(report) { return code20(sha256hex(utf8(canon(report)))); }
+function witnessStatus(R) {
+  const rep = R.closing_report; if (!rep) return { witnessed: false, reason: 'no closing report' };
+  const fp = fingerprint(rep), cast = rep.body.counters.cast;
+  const tol = Math.max(1, Math.round(cast * 0.02));
+  const details = R.witness_statements.map(w => {
+    const okFp = w.report_fingerprint === fp, okPresence = w.present_open && w.present_close, diff = Math.abs(w.turnout_count - cast);
+    return { w, okFp, okPresence, diff, ok: okFp && okPresence && diff <= tol };
+  });
+  return { witnessed: details.some(d => d.ok), details, fp, tol };
+}
+function evaluateTriggers(R, mirrorHead) {
+  const T = []; const rep = R.closing_report && R.closing_report.body;
+  if (!rep) return T;
+  const N = rep.counters.cast;
+  const a = 2, bshare = 0.005; const lim = Math.max(a, Math.ceil(bshare * N));
+  const K = {}; if (R.tally) for (const c of R.tally.contests) { K[c.id] = {}; for (const o of c.options) K[c.id][o.id] = o.result; }
+  let t1 = [], t3 = [];
+  for (const c of R.manifest.contests) for (const o of c.options) {
+    const P = rep.manual_P[c.id][o.id], S = rep.scanner_S[c.id][o.id];
+    if (Math.abs(P - S) > lim) t1.push(o.title + ': H=' + P + ', S=' + S);
+    if (R.tally && K[c.id][o.id] !== S) t3.push(o.title + ': S=' + S + ', C=' + K[c.id][o.id]);
+  }
+  T.push({ code: 'T1', title: 'Hand count (H) differs from machine count (S) by more than max(2; 0.5%)', fired: t1.length > 0, detail: t1.join('; ') });
+  const castRecs = R.records.filter(r => r.state === 'CAST').length;
+  T.push({ code: 'T2', title: 'Number of records ≠ number of ballots in the box', fired: castRecs !== rep.ballots_in_box, detail: '“cast” records: ' + castRecs + ', ballots in the box: ' + rep.ballots_in_box });
+  if (R.tally) T.push({ code: 'T3', title: 'Machine result (S) ≠ cryptographic result (C)', fired: t3.length > 0, detail: t3.join('; ') });
+  const ws = witnessStatus(R);
+  const badFp = R.witness_statements.filter(w => w.report_fingerprint !== ws.fp);
+  T.push({ code: 'T4', title: 'Report fingerprint held by a witness ≠ published report', fired: badFp.length > 0, detail: badFp.map(w => 'witness no.' + w.witness + ': ' + w.report_fingerprint + ' ≠ ' + ws.fp).join('; ') });
+  // T15: votes of an unwitnessed station ≥ margin
+  const t15 = [];
+  if (!ws.witnessed) for (const c of R.manifest.contests) {
+    const vals = c.options.map(o => rep.manual_P[c.id][o.id]).sort((x, y) => y - x);
+    const margin = vals[0] - (vals[1] || 0);
+    if (N >= margin) t15.push(c.title + ': unwitnessed votes ' + N + ' ≥ margin ' + margin);
+  }
+  T.push({ code: 'T15', title: 'Outcome not witnessed (votes without an independent witness ≥ margin)', fired: t15.length > 0, detail: t15.join('; ') });
+  const codes = R.records.map(r => r.code); const dup = codes.filter((c, i) => codes.indexOf(c) !== i);
+  T.push({ code: 'T19', title: 'Two identical record codes (receipt cloning)', fired: dup.length > 0, detail: dup.map(c => code20(c)).join(', ') });
+  const ref = rep.counters.refusals || 0, passes = rep.counters.cast + rep.counters.challenged;
+  T.push({ code: 'T21', title: 'Device refusals above 1% (possible channel through refusals)', fired: passes > 0 && ref / passes > 0.01, detail: 'refusals: ' + ref + ' of ' + passes });
+  if (mirrorHead) {
+    const same = mirrorHead.size === R.log.head.size && mirrorHead.root === R.log.head.root;
+    T.push({ code: 'T12', title: 'Log “heads” differ between copies (mirrors)', fired: !same, detail: same ? 'copies match' : 'mirror: size ' + mirrorHead.size + ', root ' + mirrorHead.root.slice(0, 16) + '…; record being checked: size ' + R.log.head.size + ', root ' + R.log.head.root.slice(0, 16) + '…' });
+  }
+  return T;
+}
+
+// ---------- Full verifier (expert level) ----------
+// onStep(name, ok, detail) is called as verification proceeds; yieldFn keeps the interface responsive
+async function verifyAll(R, GROUPS, onStep, yieldFn = async () => {}, opts = {}) {
+  let allOk = true;
+  const step = (level, name, ok, detail) => { if (!ok) allOk = false; onStep({ level, name, ok, detail: detail || '' }); };
+  const G = makeGroup(R.group);
+  // 1. Parameters
+  const known = Object.values(GROUPS).find(g => g.seed === R.group.seed && g.counter === R.group.counter && g.p === R.group.p && g.g === R.group.g);
+  if (opts.fullParams) for (const [n, ok] of checkGroupParams(R.group, 8)) step(3, 'Parameters: ' + n, ok);
+  else step(3, 'Group parameters match those published in the program (full primality check: button “Check the group parameters”)', !!known);
+  await yieldFn();
+  // 2. Manifest, ceremony, Q
+  const cer = R.ceremony; let pokOk = true;
+  for (const gd of cer.guardians) gd.commitments.forEach((C, k) => {
+    const c = big(gd.pok[k].c), u = big(gd.pok[k].u), Rr = G.mul(G.pw(G.g, u), G.pw(big(C), G.q - c));
+    if (G.Hq('pok', gd.index, k, big(C), Rr) !== c) pokOk = false;
+  });
+  step(3, 'Key ceremony: each holder proved knowledge of their coefficients (Schnorr proofs)', pokOk);
+  let K = 1n; for (const gd of cer.guardians) K = G.mul(K, big(gd.commitments[0]));
+  step(3, 'Election public key K = product of the holders’ contributions', hx(K) === R.K);
+  const Q = G.Hq('Q', G.p, G.g, big(R.K), digestInt(R.manifest), digestInt(cer));
+  step(3, 'Election base hash Q recomputed', hx(Q) === R.Q);
+  const ctx = { Q, K: R.K, precinct: R.manifest.precinct, kit: R.manifest.kit };
+  const lot = drawLots(R.lottery.contributions, R.lottery.participants, R.lottery.witnesses.length || 2, 'witness');
+  step(2, 'Witness draw: numbers ' + R.lottery.witnesses.join(', ') + ' follow from the published contributions', canon(lot.chosen) === canon(R.lottery.witnesses));
+  await yieldFn();
+  // 3. Ballots
+  let badSig = [], badProof = [], badCode = [], badReveal = [];
+  for (let i = 0; i < R.records.length; i++) {
+    const r = R.records[i]; const { sigs, ...body } = r;
+    if (!verifySig(G, R.devices.scanner_pk, body, sigs.scanner) || !verifySig(G, R.devices.control_pk, body, sigs.control)) badSig.push(code20(r.code));
+    if (ballotCode(G, ctx, r.contests, r.epoch) !== r.code) badCode.push(code20(r.code));
+    const e = verifyBallotProofs(G, ctx, r); if (e) badProof.push(code20(r.code) + ' — ' + e);
+    if (r.state === 'CHALLENGED') { const v = verifyReveal(G, ctx, r); if (v.err) badReveal.push(code20(r.code) + ' — ' + v.err); }
+    if (opts.progress) opts.progress(i + 1, R.records.length);
+    if (i % 2 === 1) await yieldFn();
+  }
+  step(3, 'Signatures of both devices (scanner and control module) on every record — ' + R.records.length + ' records', badSig.length === 0, badSig.length ? 'does not verify: ' + badSig.join(', ') : '');
+  step(3, 'The code of each record recomputed from its contents', badCode.length === 0, badCode.join(', '));
+  step(3, 'Proofs “0 or 1” and “exactly one option” for every ballot', badProof.length === 0, badProof.join('; '));
+  step(1, 'Challenged ballots: revealed random numbers give the published ciphertexts', badReveal.length === 0, badReveal.join('; '));
+  const codes = R.records.map(r => r.code); const dup = codes.filter((c, i) => codes.indexOf(c) !== i);
+  step(1, 'No two identical codes', dup.length === 0, dup.map(code20).join(', '));
+  const sorted = [...codes].sort(); step(3, 'Records are published in code order (the order of voting is not revealed)', canon(sorted) === canon(codes));
+  // 4. Station closing report
+  const rep = R.closing_report;
+  step(3, 'The closing report is signed by both devices', verifySig(G, R.devices.scanner_pk, rep.body, rep.sigs.scanner) && verifySig(G, R.devices.control_pk, rep.body, rep.sigs.control));
+  step(3, 'The root of the record tree equals the root in the signed report (records were not changed after closing)', merkleRootHex(R.records) === rep.body.records_root);
+  const nCast = R.records.filter(r => r.state === 'CAST').length, nCh = R.records.filter(r => r.state === 'CHALLENGED').length;
+  step(1, 'Report counters match the number of records (cast ' + nCast + ', challenged ' + nCh + ')', nCast === rep.body.counters.cast && nCh === rep.body.counters.challenged);
+  await yieldFn();
+  // 5. Log
+  const entries = logEntries(R); const root = merkleRootHex(entries);
+  step(3, 'Log: the tree root over ' + entries.length + ' records recomputed and matches the “head”', root === R.log.head.root && entries.length === R.log.head.size);
+  step(3, 'The log “head” is signed by the operator', verifySig(G, R.devices.operator_pk, R.log.head, R.log.sig));
+  // 6. Tally
+  if (R.tally) {
+    let prodOk = true, decOk = true, resOk = true; const used = R.tally.guardians_used;
+    const Kj = {}; for (const j of used) Kj[j] = guardianPublicShare(G, cer, j);
+    for (const c of R.tally.contests) for (const o of c.options) {
+      let A = 1n, B = 1n;
+      for (const r of R.records) if (r.state === 'CAST') { const s = r.contests.find(x => x.id === c.id).selections.find(x => x.option === o.id); A = G.mul(A, big(s.alpha)); B = G.mul(B, big(s.beta)); }
+      if (hx(A) !== o.A || hx(B) !== o.B) prodOk = false;
+      let denom = 1n;
+      for (const pd of o.partials) {
+        const M = big(pd.M), cc = big(pd.c), u = big(pd.u);
+        const a1 = G.mul(G.pw(G.g, u), G.pw(Kj[pd.guardian], G.q - cc)), a2 = G.mul(G.pw(A, u), G.pw(M, G.q - cc));
+        if (G.Hq('dec', Q, pd.guardian, A, M, a1, a2) !== cc) decOk = false;
+        denom = G.mul(denom, G.pw(M, lagrange(G, pd.guardian, used)));
+      }
+      const gm = G.mul(B, G.pw(denom, G.q - 1n));
+      let cur = 1n, found = -1; for (let t = 0; t <= R.records.length; t++) { if (cur === gm) { found = t; break; } cur = G.mul(cur, G.g); }
+      if (found !== o.result) resOk = false;
+      await yieldFn();
+    }
+    step(3, 'Encrypted sums = product of the ciphertexts of all cast ballots', prodOk);
+    step(3, 'Partial decryptions of the key holders are proved (Chaum–Pedersen)', decOk);
+    step(3, 'Result C follows from the partial decryptions', resOk);
+  }
+  // 7. Witnesses and triggers
+  const ws = witnessStatus(R);
+  step(1, ws.witnessed ? 'Station witnessed: the report fingerprint held by a witness matched, the turnout count agrees' : 'Station NOT witnessed', ws.witnessed,
+    ws.details.map(d => 'witness no.' + d.w.witness + ': fingerprint ' + (d.okFp ? 'matched' : 'did NOT match') + ', turnout by the witness’s count ' + d.w.turnout_count + ' (difference ' + d.diff + ', tolerance ' + ws.tol + ')').join('; ') || 'no witness statements');
+  for (const t of evaluateTriggers(R, opts.mirrorHead)) step(1, 'Trigger ' + t.code + (t.fired ? ' FIRED' : ' did not fire') + ' (condition: ' + t.title + ')', !t.fired, t.fired ? t.detail : '');
+  return allOk;
+}
+
+
+// ===================== ELECTION: the course of an election at one station =====================
+function newElection(G, groupParams, opt) {
+  const manifest = opt.manifest;
+  const cer = ceremony(G, opt.guardianNames, 2);
+  const devices = { scanner: keygen(G), control: keygen(G), operator: keygen(G) };
+  const Q = G.Hq('Q', G.p, G.g, big(cer.K), digestInt(manifest), digestInt(cer.pub));
+  const lot = drawLots(opt.contributions, opt.participants, 2, 'witness');
+  const S = {}; for (const c of manifest.contests) { S[c.id] = {}; for (const o of c.options) S[c.id][o.id] = 0; }
+  return {
+    group: { name: groupParams.name, bits: groupParams.bits, seed: groupParams.seed, counter: groupParams.counter, p: groupParams.p, g: groupParams.g },
+    manifest, ceremony: cer.pub, K: cer.K, Q: hx(Q), shares: cer.shares, devices,
+    lottery: { contributions: opt.contributions, participants: opt.participants, witnesses: lot.chosen, seed: lot.seed },
+    records: [], S, refusals: 0, ballots_issued: 0, closing_report: null, witness_statements: [], tally: null, published: null,
+    scannerMode: opt.scannerMode || 'honest', wrongRate: opt.wrongRate || 0,
+  };
+}
+const ctxOf = st => ({ Q: big(st.Q), K: st.K, precinct: st.manifest.precinct, kit: st.manifest.kit });
+
+// Step 1: the voter marked a choice, the “scanner” read it -> the two devices build the record. The code is known BEFORE the decision “cast / challenge”.
+function prepareBallot(G, st, choices, opts = {}) {
+  const scanner = new Scanner(G, st.K, opts.mode || st.scannerMode, opts.wrongRate ?? st.wrongRate);
+  const ctx = ctxOf(st);
+  if (opts.alone) {
+    const contests = scannerAlone(G, ctx, scanner, choices);
+    return { contests, code: ballotCode(G, ctx, contests, 1), r1: scanner.revealR1(), r2: scanner.revealR1().map(() => 0n), choices, encryptedPlain: scanner.plain, wrong: scanner.wrongThis };
+  }
+  const control = new ControlModule(G, st.K);
+  const res = processBallot(G, ctx, scanner, control, choices);
+  res.choices = choices; return res;
+}
+// Step 2: “Cast” or “Challenge”. Both signatures are applied after the decision (the state is set by the control module’s button).
+function finishBallot(G, st, prep, action) {
+  const body = { type: 'ballot', code: prep.code, precinct: st.manifest.precinct, kit: st.manifest.kit, epoch: 1, state: action, contests: prep.contests };
+  if (action === 'CHALLENGED') {
+    let k = 0; body.reveal = [];
+    for (const c of prep.contests) for (const s of c.selections) {
+      const enc = prep.encryptedPlain.find(x => x.id === c.id).options.find(o => o.id === s.option).v;
+      body.reveal.push({ contest: c.id, option: s.option, v: enc, r1: hx(prep.r1[k]), r2: hx(prep.r2[k]) }); k++;
+    }
+  }
+  const rec = { ...body, sigs: { scanner: sign(G, st.devices.scanner.sk, body), control: sign(G, st.devices.control.sk, body) } };
+  st.records.push(rec);
+  if (action === 'CAST') for (const c of prep.choices) for (const o of c.options) if (o.v) st.S[c.id][o.id]++;
+  return rec;
+}
+function closePrecinct(G, st, manualP, ballotsInBox) {
+  const sorted = [...st.records].sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
+  st.records = sorted;
+  const body = { type: 'closing_report', precinct: st.manifest.precinct, kit: st.manifest.kit, epochs: [1],
+    counters: { cast: st.records.filter(r => r.state === 'CAST').length, challenged: st.records.filter(r => r.state === 'CHALLENGED').length, refusals: st.refusals },
+    manual_P: manualP, scanner_S: st.S, ballots_in_box: ballotsInBox, records_root: merkleRootHex(sorted) };
+  st.closing_report = { body, sigs: { scanner: sign(G, st.devices.scanner.sk, body), control: sign(G, st.devices.control.sk, body) } };
+  return st.closing_report;
+}
+function partialDecrypt(G, Q, j, sHex, A) {
+  const s = big(sHex), M = G.pw(A, s), w = G.rnd();
+  const c = G.Hq('dec', Q, j, A, M, G.pw(G.g, w), G.pw(A, w));
+  return { guardian: j, M: hx(M), c: hx(c), u: hx((w + c * s) % G.q) };
+}
+// shares: {j: shareHex} — at least two holders
+function runTally(G, st, shares) {
+  const used = Object.keys(shares).map(Number).sort((a, b) => a - b);
+  const Q = big(st.Q), cast = st.records.filter(r => r.state === 'CAST');
+  const contests = st.manifest.contests.map(c => ({ id: c.id, options: c.options.map(o => {
+    let A = 1n, B = 1n;
+    for (const r of cast) { const s = r.contests.find(x => x.id === c.id).selections.find(x => x.option === o.id); A = G.mul(A, big(s.alpha)); B = G.mul(B, big(s.beta)); }
+    const partials = used.map(j => partialDecrypt(G, Q, j, shares[j], A));
+    let denom = 1n; for (const pd of partials) denom = G.mul(denom, G.pw(big(pd.M), lagrange(G, pd.guardian, used)));
+    const gm = G.mul(B, G.pw(denom, G.q - 1n));
+    let cur = 1n, found = -1; for (let t = 0; t <= cast.length; t++) { if (cur === gm) { found = t; break; } cur = G.mul(cur, G.g); }
+    return { id: o.id, A: hx(A), B: hx(B), partials, result: found };
+  }) }));
+  st.tally = { guardians_used: used, contests };
+  return st.tally;
+}
+function buildRecord(G, st) {
+  const R = { format: 'demo-election-record-1', group: st.group, manifest: st.manifest, ceremony: st.ceremony, K: st.K, Q: st.Q,
+    devices: { scanner_pk: st.devices.scanner.pk, control_pk: st.devices.control.pk, operator_pk: st.devices.operator.pk },
+    lottery: { contributions: st.lottery.contributions, participants: st.lottery.participants, witnesses: st.lottery.witnesses },
+    records: st.records, closing_report: st.closing_report, witness_statements: st.witness_statements, tally: st.tally };
+  const entries = logEntries(R);
+  const head = { size: entries.length, root: merkleRootHex(entries) };
+  R.log = { head, sig: sign(G, st.devices.operator.sk, head) };
+  return R;
+}
+function resignLog(G, st, R) { // for attacks: the log operator re-signs a modified record
+  const entries = logEntries(R); const head = { size: entries.length, root: merkleRootHex(entries) };
+  R.log = { head, sig: sign(G, st.devices.operator.sk, head) }; return R;
+}
+function randomChoices(manifest, rnd = Math.random) {
+  return manifest.contests.map(c => { const k = Math.floor(rnd() * c.options.length); return { id: c.id, options: c.options.map((o, i) => ({ id: o.id, v: i === k ? 1 : 0 })) }; });
+}
+function choicesToText(manifest, choices) {
+  return choices.map(c => { const mc = manifest.contests.find(x => x.id === c.id); const o = c.options.find(x => x.v === 1); return mc.title + ': ' + (o ? mc.options.find(x => x.id === o.id).title : '—'); }).join('; ');
+}
+// Simulate a whole election (for the lab and the quick demonstration)
+async function simulateElection(G, groupParams, opt, onProgress = () => {}, yieldFn = async () => {}) {
+  const st = newElection(G, groupParams, { manifest: opt.manifest, participants: opt.N, guardianNames: ['Key holder 1', 'Key holder 2', 'Key holder 3'], contributions: opt.contributions || ['teaching contribution ' + Date.now()], scannerMode: opt.mode || 'honest', wrongRate: opt.wrongRate || 0 });
+  const truth = []; const P = {}; for (const c of opt.manifest.contests) { P[c.id] = {}; for (const o of c.options) P[c.id][o.id] = 0; }
+  let caught = 0, wrongCast = 0;
+  for (let i = 0; i < opt.N; i++) {
+    const ch = randomChoices(opt.manifest);
+    let prep = prepareBallot(G, st, ch, { alone: opt.alone });
+    while (Math.random() < (opt.challengeRate || 0)) {
+      finishBallot(G, st, prep, 'CHALLENGED');
+      const rec = st.records[st.records.length - 1];
+      const v = verifyReveal(G, ctxOf(st), rec);
+      const want = ch.flatMap(c => c.options.filter(o => o.v).map(o => c.id + ':' + o.id)).sort().join();
+      const got = (v.plain || []).map(x => x[0] + ':' + x[1]).sort().join();
+      if (want !== got) caught++;
+      prep = prepareBallot(G, st, ch, { alone: opt.alone });
+    }
+    if (prep.wrong) wrongCast++;
+    finishBallot(G, st, prep, 'CAST');
+    for (const c of ch) for (const o of c.options) if (o.v) P[c.id][o.id]++;
+    truth.push(ch); onProgress(i + 1, opt.N); await yieldFn();
+  }
+  const extra = opt.stuff || 0; // stuffing: the commission “votes” for absent voters through the real kit
+  for (let i = 0; i < extra; i++) {
+    const ch = opt.manifest.contests.map(c => ({ id: c.id, options: c.options.map((o, k) => ({ id: o.id, v: k === 0 ? 1 : 0 })) }));
+    finishBallot(G, st, prepareBallot(G, st, ch), 'CAST');
+    for (const c of ch) for (const o of c.options) if (o.v) P[c.id][o.id]++;
+  }
+  closePrecinct(G, st, P, opt.N + extra);
+  if (opt.witnesses !== false) {
+    const fp = fingerprint(st.closing_report);
+    for (const w of st.lottery.witnesses) st.witness_statements.push({ witness: w, present_open: true, present_close: true, turnout_count: opt.N, report_fingerprint: fp });
+  }
+  runTally(G, st, { 1: st.shares[0], 3: st.shares[2] });
+  return { st, R: buildRecord(G, st), caught, wrongCast };
+}
+
+// ===================== UI =====================
+const SELF_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const GROUPS = { main: Object.assign({ name: 'main' }, PARAMS.main), lab: Object.assign({ name: 'lab' }, PARAMS.lab) };
+const GM = makeGroup(GROUPS.main), GL = makeGroup(GROUPS.lab);
+const groupOf = R => R.group.name === 'lab' ? GL : makeGroup(R.group);
+const KEY = 'vote-demo-state-v1';
+const tick = () => new Promise(r => setTimeout(r, 0));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const short = h => h ? h.slice(0, 10) + '…' : '';
+
+let APP = { phase: 'setup', st: null, blobs: {}, R: null, booth: { screen: 'idle' }, unlocked: {} };
+let EMBEDDED = null;
+try { const el = $('embedded-record'); const t = el && el.textContent.trim(); if (t && t !== 'null') EMBEDDED = JSON.parse(t); } catch (e) { console.warn(e); }
+
+function save() {
+  if (EMBEDDED) return;
+  try { const { booth, unlocked, ...rest } = APP; localStorage.setItem(KEY, JSON.stringify({ ...rest, booth: { screen: booth.screen === 'mark' ? 'mark' : 'idle' } })); }
+  catch (e) { toast('Could not save state in the browser: ' + e.message + '. Download the election record so as not to lose data.'); }
+}
+function load() { try { const s = localStorage.getItem(KEY); if (s) { APP = { ...APP, ...JSON.parse(s), unlocked: {} }; } } catch (e) { } }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 5000); }
+function download(name, text, type = 'application/json') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+// ---------- protecting a key share with a password (own scheme on SHA-256, no dependencies) ----------
+function kdf(pw, saltHex) { let k = SHA256(concatBytes([hexToBytes(saltHex), utf8(pw)])); for (let i = 0; i < 20000; i++) k = SHA256(k); return k; }
+function xor32(a, b) { const o = new Uint8Array(32); for (let i = 0; i < 32; i++) o[i] = a[i] ^ b[i]; return o; }
+function lockShare(shareHex, pw) { const s = new Uint8Array(16); crypto.getRandomValues(s); const salt = bytesToHex(s); const k = kdf(pw, salt);
+  const ct = bytesToHex(xor32(hexToBytes(shareHex.padStart(64, '0')), SHA256(concatBytes([k, utf8('enc')])))); const tag = sha256hex(concatBytes([k, utf8('mac'), hexToBytes(ct)])).slice(0, 16); return { salt, ct, tag }; }
+function unlockShare(blob, pw) { const k = kdf(pw, blob.salt); if (sha256hex(concatBytes([k, utf8('mac'), hexToBytes(blob.ct)])).slice(0, 16) !== blob.tag) return null;
+  return bytesToHex(xor32(hexToBytes(blob.ct), SHA256(concatBytes([k, utf8('enc')])))).replace(/^0+/, '') || '0'; }
+
+// ---------- tabs ----------
+const TABS = [
+  ['about', 'Leaflet'], ['setup', '1. Setup'], ['booth', '2. Booth'], ['close', '3. Closing'], ['tally', '4. Tally'],
+  ['publish', '5. Publication'], ['verify', '6. Verification'], ['lab', '7. Attack lab'], ['materials', 'Materials'],
+];
+let TAB = 'about';
+function renderTabs() {
+  const org = !EMBEDDED || document.body.classList.contains('org');
+  $('tabs').innerHTML = TABS.filter(([id]) => org || ['about', 'verify', 'lab'].includes(id))
+    .map(([id, t]) => `<button class="tab ${TAB === id ? 'on' : ''}" onclick="go('${id}')">${t}</button>`).join('');
+  const ph = { setup: 'setup', voting: 'voting in progress', closed: 'station closed', tallied: 'tallied', published: 'published' };
+  $('phase').textContent = EMBEDDED ? 'verification mode (election record from a file)' : 'Phase: ' + (ph[APP.phase] || APP.phase);
+}
+function go(t) { TAB = t; renderTabs(); render(); window.scrollTo(0, 0); }
+function render() { const f = { about: rAbout, setup: rSetup, booth: rBooth, close: rClose, tally: rTally, publish: rPublish, verify: rVerify, lab: rLab, materials: rMaterials }[TAB]; $('main').innerHTML = f(); if (f.after) f.after(); }
+
+// ---------- Leaflet ----------
+function rAbout() {
+  return `<div class="card hero"><h2>Your vote is secret — and it can be checked</h2>
+  <p class="big">Your ballot is counted by hand and mixed with the others. The code on the screen does not contain your choice. You do not have to take a receipt, and you may take any receipt from the box at the exit — so nobody can demand your receipt from you. The number on the ballot is invisible and not linked to you.</p></div>
+  <div class="grid2">
+  <div class="card"><h3>How it works (in one minute)</h3><ol>
+   <li>You mark your choice on a <b>paper</b> ballot. The paper is later counted by hand — that is the official result (H).</li>
+   <li>The “scanner” reads the ballot and <b>encrypts</b> the choice. A second device — the <b>control module</b> from another manufacturer — re-randomises the ciphertext with its own random numbers, computes the code and watches the buttons. Neither device alone can replace the code or hide your vote in the data.</li>
+   <li>You see the <b>code</b> of your ballot and decide: <b>cast</b> it into the ballot box or <b>challenge</b> it. A challenged ballot is opened — anyone can check on their own phone that it contained exactly your choice — and you vote again. The device does not know in advance who will check.</li>
+   <li>Encrypted ballots are published. They can be added up <b>without decrypting</b> them one by one. The sum is decrypted by the key holders — any two of three are needed.</li>
+   <li>Three numbers are compared: <b>H</b> — hand count of paper, <b>S</b> — scanner count, <b>C</b> — cryptographic result. Witnesses drawn by lot count turnout and photograph the closing report.</li></ol></div>
+  <div class="card"><h3>Three levels of verification</h3>
+   <p><span class="lvl l1">Level 1</span> without training: find your code, look at a challenged ballot, compare H, S and C, compare the number of ballots with the witness’s count.</p>
+   <p><span class="lvl l2">Level 2</span> after a short course: check the addition of ciphertexts by hand with small numbers, recompute the path of your ballot in the record’s tree, compare the report fingerprint with the witness’s photo.</p>
+   <p><span class="lvl l3">Level 3</span> expert: full mathematical verification of all proofs — here in the browser and with a separate Python program.</p>
+   <p class="note">This is a teaching model of a polling station from the WitnessCount project. The cryptography is real (4,096-bit group, the size used in ElectionGuard), but the “devices” are programs in one browser, and the key ceremony is simplified. <b>Do not use for real elections.</b></p></div></div>`;
+}
+
+// ---------- 1. Setup ----------
+const DEFAULT_SETUP = { title: 'Club test election', c1: 'Who will chair the club?', c1o: 'Anna Peters\nBoris Ivanov\nVera Smith', c2: 'Adopt the club’s new statute?', c2o: 'Yes\nNo', N: 30, g1: 'Key holder 1', g2: 'Key holder 2', g3: 'Key holder 3', contrib: '', mode: 'honest', rate: 30 };
+function rSetup() {
+  if (APP.phase !== 'setup') return `<div class="card"><h3>Polling station open</h3><p>Election “${esc(APP.st.manifest.title)}“ is ready. Witnesses drawn by lot: <b>participants no. ${APP.st.lottery.witnesses.join(' and no. ')}</b>.</p>
+   <p>Key holders: ${APP.st.ceremony.guardians.map(g => esc(g.name)).join(', ')}. Election public key: <code>${short(APP.st.K)}</code></p>
+   ${APP.st.scannerMode !== 'honest' ? `<p class="warn">A teaching backdoor is switched on in the scanner: ${APP.st.scannerMode === 'wrong' ? 'encrypts a different option in ' + Math.round(APP.st.wrongRate * 100) + '% of ballots' : 'hides the vote in the proof'}.</p>` : ''}
+   <button onclick="resetAll()" class="danger">Start again (erase everything)</button></div>`;
+  const d = APP.setupDraft || DEFAULT_SETUP;
+  return `<div class="card"><h3>Election</h3>
+   <label>Title <input id="s_title" value="${esc(d.title)}"></label>
+   <div class="grid2"><div><label>Question 1 (choose one) <input id="s_c1" value="${esc(d.c1)}"></label><label>Options, one per line <textarea id="s_c1o" rows="4">${esc(d.c1o)}</textarea></label></div>
+   <div><label>Question 2 (referendum) <input id="s_c2" value="${esc(d.c2)}"></label><label>Options <textarea id="s_c2o" rows="4">${esc(d.c2o)}</textarea></label></div></div>
+   <label>Number of participants (each gets a number from 1 to N — for drawing witnesses) <input id="s_N" type="number" min="3" max="200" value="${d.N}"></label></div>
+  <div class="card"><h3>Key holders (any 2 of 3 can decrypt the result)</h3>
+   <p class="note">Pass the laptop to each key holder: they enter a name and choose a password. The password protects their key share; without two passwords the result cannot be decrypted. In a real system the key is created on three different computers — here everything happens in one browser (a simplification).</p>
+   ${[1, 2, 3].map(i => `<div class="row"><input id="s_g${i}" value="${esc(d['g' + i])}" placeholder="Name"><input id="s_p${i}" type="password" placeholder="Key holder’s password ${i}" autocomplete="new-password"></div>`).join('')}</div>
+  <div class="card"><h3>Drawing witnesses</h3><p class="note">Any participant can add a word or number — the final draw depends on all contributions, and nobody can fix it in advance.</p>
+   <textarea id="s_contrib" rows="3" placeholder="one contribution per line">${esc(d.contrib)}</textarea></div>
+  <details class="card"><summary><b>For attack demonstrations: backdoor in the scanner</b></summary>
+   <label><input type="radio" name="s_mode" value="honest" ${d.mode === 'honest' ? 'checked' : ''}> honest scanner</label>
+   <label><input type="radio" name="s_mode" value="wrong" ${d.mode === 'wrong' ? 'checked' : ''}> encrypts a different option in <input id="s_rate" type="number" min="1" max="100" value="${d.rate}" style="width:4em">% of ballots (caught with the “Challenge” button)</label>
+   <label><input type="radio" name="s_mode" value="leak" ${d.mode === 'leak' ? 'checked' : ''}> hides the vote in the proof (the control module neutralises this)</label></details>
+  <div class="card"><button class="primary" onclick="doSetup()">Run the key ceremony and open the station</button>
+   <button onclick="quickDemo()">Quick demonstration: simulate voters</button> <input id="q_N" type="number" min="2" max="100" value="12" style="width:4em"> people
+   <div id="setupProgress"></div></div>`;
+}
+function readSetup() {
+  const v = id => $(id).value;
+  const d = { title: v('s_title'), c1: v('s_c1'), c1o: v('s_c1o'), c2: v('s_c2'), c2o: v('s_c2o'), N: +v('s_N'), g1: v('s_g1'), g2: v('s_g2'), g3: v('s_g3'), contrib: v('s_contrib'),
+    mode: (document.querySelector('input[name=s_mode]:checked') || {}).value || 'honest', rate: +v('s_rate') };
+  APP.setupDraft = d; return d;
+}
+function manifestFrom(d) {
+  const opts = (txt, pre) => txt.split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ id: pre + (i + 1), title: t }));
+  const contests = [{ id: 'C1', title: d.c1.trim(), options: opts(d.c1o, 'C1-') }];
+  if (d.c2.trim() && opts(d.c2o, 'C2-').length >= 2) contests.push({ id: 'C2', title: d.c2.trim(), options: opts(d.c2o, 'C2-') });
+  return { election_id: 'DEMO-' + new Date().toISOString().slice(0, 10), title: d.title.trim(), precinct: 'Station 1', kit: 'Kit A', contests };
+}
+async function doSetup() {
+  const d = readSetup(); const m = manifestFrom(d);
+  if (m.contests[0].options.length < 2) return toast('Question 1 needs at least two options');
+  const pws = [1, 2, 3].map(i => $('s_p' + i).value);
+  if (pws.some(p => p.length < 3)) return toast('Each key holder must enter a password (at least 3 characters)');
+  $('setupProgress').innerHTML = '<p>Key ceremony…</p>'; await tick();
+  const contributions = d.contrib.split('\n').map(s => s.trim()).filter(Boolean);
+  const st = newElection(GM, GROUPS.main, { manifest: m, participants: Math.max(3, d.N), guardianNames: [d.g1, d.g2, d.g3], contributions, scannerMode: d.mode, wrongRate: d.rate / 100 });
+  APP.blobs = {}; st.shares.forEach((s, i) => { APP.blobs[i + 1] = lockShare(s, pws[i]); }); delete st.shares;
+  APP.st = st; APP.phase = 'voting'; APP.booth = { screen: 'idle' }; save();
+  toast('Station open. Witnesses: participants no. ' + st.lottery.witnesses.join(' and no. ')); go('setup');
+}
+async function quickDemo() {
+  const d = readSetup(); const m = manifestFrom(d); const N = Math.max(2, Math.min(100, +$('q_N').value || 12));
+  const box = $('setupProgress');
+  const res = await simulateElection(GM, GROUPS.main, { manifest: m, N, challengeRate: 0.15, mode: d.mode, wrongRate: d.rate / 100, contributions: ['quick demonstration'] },
+    (i, n) => { box.innerHTML = `<p>Voter voting: ${i} of ${n}…</p><progress value="${i}" max="${n}"></progress>`; }, tick);
+  APP.st = res.st; delete APP.st.shares; APP.blobs = {}; APP.R = res.R; APP.phase = 'published'; save();
+  toast('Done: simulated ' + N + ' voters; the result was tallied and published'); go('verify');
+}
+function resetAll() { if (!confirmInline('reset')) return; localStorage.removeItem(KEY); APP = { phase: 'setup', st: null, blobs: {}, R: null, booth: { screen: 'idle' }, unlocked: {} }; go('setup'); }
+let _confirm = {};
+function confirmInline(k) { if (_confirm[k] && Date.now() - _confirm[k] < 4000) { _confirm[k] = 0; return true; } _confirm[k] = Date.now(); toast('Press again to confirm'); return false; }
+
+// ---------- 2. Booth ----------
+let PREP = null, CHOICE = null;
+function counters() { const r = APP.st.records; return { issued: APP.st.ballots_issued, cast: r.filter(x => x.state === 'CAST').length, ch: r.filter(x => x.state === 'CHALLENGED').length }; }
+function rBooth() {
+  if (!APP.st || APP.phase === 'setup') return `<div class="card">First open the station on the “Setup” tab.</div>`;
+  if (APP.phase !== 'voting') return `<div class="card">Voting has ended.</div>`;
+  const c = counters(), b = APP.booth, m = APP.st.manifest;
+  const head = `<div class="card counters"><span>Ballots issued: <b>${c.issued}</b></span><span>Cast: <b>${c.cast}</b></span><span>Challenged: <b>${c.ch}</b></span>
+    ${b.screen === 'idle' ? '' : '<span class="muted">in the booth: voter</span>'}</div>`;
+  let body = '';
+  if (b.screen === 'idle') body = `<div class="card booth"><h2>Booth is free</h2><p>A poll worker hands out a paper ballot and presses the button.</p>
+     <button class="primary huge" onclick="issueBallot()">Issue a ballot to the next voter</button></div>`;
+  if (b.screen === 'mark') body = `<div class="card booth"><h2>1. Mark your choice on paper. 2. Mark the same here.</h2>
+     <p class="note">In a real system the scanner reads the paper itself; here the mark on the screen plays the role of reading.</p>
+     ${m.contests.map(ct => `<fieldset><legend>${esc(ct.title)}</legend>${ct.options.map(o => `<label class="opt"><input type="radio" name="b_${ct.id}" value="${o.id}"> ${esc(o.title)}</label>`).join('')}</fieldset>`).join('')}
+     <button class="primary huge" id="scanBtn" onclick="scanBallot()">Scan ballot</button><div id="scanInfo"></div></div>`;
+  if (b.screen === 'confirm') body = `<div class="card booth"><h2>The scanner read:</h2>
+     <ul class="interp">${CHOICE.map(ct => { const mc = m.contests.find(x => x.id === ct.id); const o = ct.options.find(x => x.v); return `<li>${esc(mc.title)} — <b>${esc(mc.options.find(x => x.id === o.id).title)}</b></li>`; }).join('')}</ul>
+     <p>Code of the encrypted ballot:</p><div class="code">${fmtCode(code20(PREP.code))}</div>
+     <div class="btnrow"><button class="primary huge" onclick="castBallot()">Cast into the ballot box</button>
+     <button class="huge" onclick="challengeBallot()">Challenge: check the encryption</button></div>
+     <p class="note">If it was read wrongly, press “Challenge”: this ballot will not be counted and you will vote again.</p>
+     ${devicePanel()}</div>`;
+  if (b.screen === 'receipt') body = `<div class="card booth"><h2>Your ballot is in the box</h2><p>Code (write it on a card if you wish):</p><div class="code">${fmtCode(b.code)}</div>
+     <p>At the exit there is an <b>exchange box</b>: you can drop your card and take any other. Checking any code is as useful as checking your own.</p>
+     <button class="primary huge" onclick="boothDone()">Done — clear the screen</button></div>`;
+  if (b.screen === 'challenged') body = `<div class="card booth"><h2>The ballot was challenged and will not be counted</h2><p>Its code:</p><div class="code">${fmtCode(b.code)}</div>
+     <p>The devices revealed their random numbers. After publication, find this code on your phone (“Verification” tab): you will see what was encrypted. If it is not your choice, the device has been caught.</p>
+     <button class="primary huge" onclick="APP.booth={screen:'mark'};render()">Vote again</button></div>`;
+  return head + body + `<div class="card"><button class="danger" onclick="endVoting()">End voting and go to closing</button></div>`;
+}
+function devicePanel() {
+  return `<details class="devices"><summary>What the two devices did (for the curious)</summary>
+   <ol><li><b>Scanner (manufacturer 1)</b> encrypted each option with its own random number r₁ and built a proof “it contains 0 or 1” — one branch is real, the other simulated.</li>
+   <li><b>Control module (manufacturer 2)</b>, without knowing the choice, first committed to a random seed, then re-encrypted everything with its number r₂, shifted the “challenges” of both branches by ±ε and re-randomised them with numbers δ — so the scanner cannot hide your vote in the proof, and the module cannot hide its own data either (protocol DP-1b).</li>
+   <li>The scanner checked the module’s commitment, answered the final challenge once; the module checked the answer and computed the code.</li></ol>
+   <p class="mono">${PREP.contests.map(c => c.selections.map(s => 'α′=' + short(s.alpha) + ' β′=' + short(s.beta) + ' c₀=' + short(s.c0) + ' c₁=' + short(s.c1)).join('<br>')).join('<br>')}</p></details>`;
+}
+function issueBallot() { APP.st.ballots_issued++; APP.booth = { screen: 'mark' }; save(); render(); }
+async function scanBallot() {
+  const m = APP.st.manifest; const ch = [];
+  for (const ct of m.contests) { const sel = document.querySelector(`input[name=b_${ct.id}]:checked`); if (!sel) return toast('Mark an option in question “' + ct.title + '»'); ch.push({ id: ct.id, options: ct.options.map(o => ({ id: o.id, v: o.id === sel.value ? 1 : 0 })) }); }
+  $('scanBtn').disabled = true; $('scanInfo').innerHTML = '<p>Scanner encrypts, control module re-randomises…</p>'; await tick();
+  const t0 = performance.now();
+  try { PREP = prepareBallot(GM, APP.st, ch); } catch (e) { APP.st.refusals++; save(); toast('Device refusal: ' + e.message); APP.booth = { screen: 'mark' }; return render(); }
+  APP.lastBallotMs = Math.round(performance.now() - t0);
+  CHOICE = ch; APP.booth = { screen: 'confirm' }; render();
+}
+function castBallot() { const rec = finishBallot(GM, APP.st, PREP, 'CAST'); APP.booth = { screen: 'receipt', code: code20(rec.code) }; PREP = null; CHOICE = null; save(); render(); }
+function challengeBallot() { const rec = finishBallot(GM, APP.st, PREP, 'CHALLENGED'); APP.booth = { screen: 'challenged', code: code20(rec.code) }; PREP = null; save(); render(); }
+function boothDone() { APP.booth = { screen: 'idle' }; save(); render(); }
+function endVoting() { if (APP.booth.screen !== 'idle') return toast('A voter is in the booth — wait until they finish'); if (!confirmInline('end')) return; APP.phase = 'closed'; save(); go('close'); }
+
+// ---------- 3. Closing ----------
+function rClose() {
+  if (!APP.st || ['setup', 'voting'].includes(APP.phase)) return `<div class="card">First end voting on the “Booth” tab.</div>`;
+  const st = APP.st, m = st.manifest, c = counters();
+  if (!st.closing_report) return `<div class="card"><h3>Hand count of paper ballots (H)</h3>
+   <p>The commission opens the box, <b>mixes</b> the ballots and counts them aloud in public. Enter the result <b>before</b> printing the report — the scanner’s machine count appears only in the report.</p>
+   <p class="note">Ballots issued: ${c.issued}. “Cast” records: ${c.cast}.</p>
+   ${m.contests.map(ct => `<fieldset><legend>${esc(ct.title)}</legend>${ct.options.map(o => `<label class="numrow">${esc(o.title)} <input type="number" min="0" id="P_${o.id}" value="0"></label>`).join('')}</fieldset>`).join('')}
+   <label class="numrow">Total ballots in the box <input type="number" min="0" id="P_box" value="${c.cast}"></label>
+   <button class="primary" onclick="doClose()">Print the station’s closing report</button></div>`;
+  const rep = st.closing_report, fp = fingerprint(rep);
+  return `<div class="card"><h3>Station closing report (signed by the scanner and the control module)</h3>${reportTable(m, rep.body)}
+   <p>Root of the record tree: <code>${short(rep.body.records_root)}</code>. Signatures: scanner <code>${short(rep.sigs.scanner.e)}</code>, module <code>${short(rep.sigs.control.e)}</code></p>
+   <p><b>Report fingerprint — witnesses, photograph it:</b></p><div class="code">${fmtCode(fp)}</div>
+   <p class="note">If anyone later changes even one record, the fingerprint of the published report will not match the witness’s photo (trigger T4).</p></div>
+   <div class="card"><h3>Witnesses drawn by lot: participants no. ${st.lottery.witnesses.join(' and no. ')}</h3>
+   ${st.lottery.witnesses.map(w => { const done = st.witness_statements.find(x => x.witness === w); return done ? `<p>Witness no. ${w}: accepted (turnout by their count ${done.turnout_count}, fingerprint ${fmtCode(done.report_fingerprint)})</p>` :
+     `<div class="witness"><b>Witness no. ${w}</b> <label><input type="checkbox" id="w_o${w}" checked> was at opening</label> <label><input type="checkbox" id="w_c${w}" checked> was at closing</label>
+      <label class="numrow">My turnout count (how many people voted by my count) <input type="number" id="w_t${w}" min="0"></label>
+      <label>Fingerprint from the photo <input id="w_f${w}" value="${fmtCode(fp)}"></label><button onclick="addWitness(${w})">Submit statement</button></div>`; }).join('')}
+   <p class="note">If a witness did not come, simply do not submit their statement: the station will remain “unwitnessed”, and this will be announced.</p>
+   <button class="primary" onclick="go('tally')">Go to the tally</button></div>`;
+}
+function reportTable(m, body, K) {
+  return `<table class="t3"><tr><th>Option</th><th>H (hand)</th><th>S (scanner)</th>${K ? '<th>C (crypto)</th>' : ''}</tr>${m.contests.map(ct => `<tr class="sub"><td colspan="${K ? 4 : 3}">${esc(ct.title)}</td></tr>` + ct.options.map(o => {
+    const P = body.manual_P[ct.id][o.id], S = body.scanner_S[ct.id][o.id], k = K ? K[ct.id][o.id] : null; const bad = P !== S || (K && S !== k);
+    return `<tr class="${bad ? 'bad' : ''}"><td>${esc(o.title)}</td><td>${P}</td><td>${S}</td>${K ? `<td>${k}</td>` : ''}</tr>`; }).join('')).join('')}</table>
+    <p>Records cast: <b>${body.counters.cast}</b>, challenged: ${body.counters.challenged}, device refusals: ${body.counters.refusals || 0}, ballots in the box: <b>${body.ballots_in_box}</b></p>`;
+}
+function doClose() {
+  const m = APP.st.manifest, P = {};
+  for (const ct of m.contests) { P[ct.id] = {}; for (const o of ct.options) P[ct.id][o.id] = Math.max(0, parseInt($('P_' + o.id).value || '0', 10)); }
+  closePrecinct(GM, APP.st, P, Math.max(0, parseInt($('P_box').value || '0', 10))); save(); render();
+}
+function addWitness(w) {
+  const t = $('w_t' + w).value; if (t === '') return toast('The witness must enter their turnout count');
+  APP.st.witness_statements.push({ witness: w, present_open: $('w_o' + w).checked, present_close: $('w_c' + w).checked, turnout_count: parseInt(t, 10), report_fingerprint: $('w_f' + w).value.replace(/\s+/g, '').toUpperCase() });
+  save(); render();
+}
+
+// ---------- 4. Tally ----------
+function rTally() {
+  const st = APP.st;
+  if (!st || !st.closing_report) return `<div class="card">First close the station and print the closing report.</div>`;
+  if (!st.tally) return `<div class="card"><h3>Key holders: any two of three are needed</h3><p class="note">Each key holder enters their password. Their key share decrypts only the <b>sum</b> of votes — individual ballots stay encrypted.</p>
+    ${st.ceremony.guardians.map(g => APP.unlocked[g.index] ? `<p>✓ ${esc(g.name)}: share unlocked</p>` : `<div class="row"><span>${esc(g.name)}</span><input type="password" id="t_p${g.index}" placeholder="password"><button onclick="unlockG(${g.index})">Unlock</button></div>`).join('')}
+    <button class="primary" ${Object.keys(APP.unlocked).length >= 2 ? '' : 'disabled'} onclick="doTally()">Add up the encrypted ballots and decrypt the sum</button><div id="tallyProgress"></div></div>`;
+  const K = {}; for (const c of st.tally.contests) { K[c.id] = {}; for (const o of c.options) K[c.id][o.id] = o.result; }
+  const R = APP.R || buildRecord(GM, st);
+  return `<div class="card"><h3>Three numbers for the station</h3>${reportTable(st.manifest, st.closing_report.body, K)}</div>${triggersCard(R)}
+   <div class="card">${APP.phase === 'published' ? '<p>Published.</p><button class="primary" onclick="go(\'publish\')">To publication</button>' : '<button class="primary" onclick="doPublish()">Publish the election record to the public log</button>'}</div>`;
+}
+function unlockG(j) { const pw = $('t_p' + j).value; const s = unlockShare(APP.blobs[j], pw); if (!s) return toast('Wrong password'); APP.unlocked[j] = s; render(); }
+async function doTally() { $('tallyProgress').innerHTML = '<p>Counting…</p>'; await tick(); runTally(GM, APP.st, APP.unlocked); APP.unlocked = {}; APP.phase = 'tallied'; save(); render(); }
+function doPublish() { APP.R = buildRecord(GM, APP.st); APP.phase = 'published'; save(); go('publish'); }
+function triggersCard(R, mirror) {
+  const ws = witnessStatus(R), T = evaluateTriggers(R, mirror);
+  return `<div class="card"><h3>Station status and triggers</h3>
+   <p class="${ws.witnessed ? 'ok' : 'bad'}"><b>${ws.witnessed ? '✓ Station witnessed' : '✗ Station not witnessed'}</b> ${ws.details.map(d => `<br>witness no. ${d.w.witness}: fingerprint ${d.okFp ? 'matched' : '<b>did not match</b>'}, turnout by their count ${d.w.turnout_count} (difference ${d.diff}, tolerance ${ws.tol})`).join('') || '<br>no witness statements'}</p>
+   <ul class="trig">${T.map(t => `<li class="${t.fired ? 'bad' : 'ok'}">${t.fired ? '⚠' : '✓'} <b>${t.code} ${t.fired ? 'FIRED' : 'did not fire'}</b> <span class="small ${t.fired ? '' : 'muted'}">— condition: ${esc(t.title)}</span>${t.fired ? '<br><span class="small">' + esc(t.detail) + '</span>' : ''}</li>`).join('')}</ul></div>`;
+}
+
+// ---------- 5. Publication ----------
+function currentRecord() { return EMBEDDED || APP.loadedR || APP.R; }
+function rPublish() {
+  const R = APP.R;
+  if (!R) return `<div class="card">The election record has not been published yet.</div>${loadCard()}`;
+  return `<div class="card"><h3>Published</h3><p>Log “head”: size <b>${R.log.head.size}</b>, root <code>${short(R.log.head.root)}</code></p>
+   <div class="btnrow"><button class="primary" onclick="exportHtml(APP.R)">Download the demonstrator with the record — one file for phones</button>
+   <button onclick="download('election-record.json', JSON.stringify(APP.R))">Download the record (JSON) — for the Python verifier</button>
+   <button onclick="download('log-head.json', JSON.stringify(APP.R.log))">Save the log “head” (mirror copy)</button></div>
+   <p class="note">Send the file to participants (messenger, email, USB stick). It works without internet and without a server. Everyone who saved the log “head” is an independent mirror: if someone later replaces records, the “heads” will differ (T12).</p></div>
+   <div class="card"><h3>Code board (for the projector)</h3><input id="boardSearch" placeholder="search by code" oninput="filterBoard()">
+   <div id="board" class="board">${R.records.map(r => `<span class="${r.state === 'CAST' ? '' : 'chal'}">${fmtCode(code20(r.code))}${r.state === 'CAST' ? '' : ' (challenged)'}</span>`).join('')}</div></div>`;
+}
+function filterBoard() { const q = $('boardSearch').value.replace(/\s+/g, '').toUpperCase(); for (const el of $('board').children) el.style.display = el.textContent.replace(/\s+/g, '').includes(q) ? '' : 'none'; }
+function exportHtml(R) {
+  const json = JSON.stringify(R).replace(/<\//g, '<\\/');
+  const out = SELF_HTML.replace(/(<script id="embedded-record" type="application\/json">)[\s\S]*?(<\/script>)/, (_, a, b) => a + json + b);
+  download('election-check.html', out, 'text/html');
+}
+function loadCard() {
+  return `<div class="card"><h3>Load an election record from a file</h3><input type="file" accept=".json,application/json" onchange="loadFile(this)"><p class="note">You can check a record received from the organiser, or compare it with a copy.</p></div>`;
+}
+function loadFile(inp) {
+  const f = inp.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const R = JSON.parse(r.result); if (R.format !== 'demo-election-record-1') throw new Error('wrong format'); APP.loadedR = R; toast('Record loaded'); go('verify'); } catch (e) { toast('Could not read: ' + e.message); } };
+  r.readAsText(f);
+}
+
+// ---------- 6. Verification ----------
+let VSUB = 'l1';
+function rVerify() {
+  const R = currentRecord();
+  if (!R) return `<div class="card">The election record has not been published yet.</div>${loadCard()}`;
+  const tabs = [['l1', 'Level 1: without training'], ['l2', 'Level 2: after a course'], ['l3', 'Level 3: expert']];
+  let body = '';
+  if (VSUB === 'l1') body = vLevel1(R); if (VSUB === 'l2') body = vLevel2(R); if (VSUB === 'l3') body = vLevel3(R);
+  return `<div class="card"><h3>${esc(R.manifest.title)}</h3><p class="note">${esc(R.manifest.precinct)}. Records in the log: ${R.log.head.size}. ${APP.loadedR && !EMBEDDED ? 'Checking the loaded file.' : ''}</p>
+   <div class="subtabs">${tabs.map(([id, t]) => `<button class="${VSUB === id ? 'on' : ''}" onclick="VSUB='${id}';render()">${t}</button>`).join('')}</div></div>` + body;
+}
+function vLevel1(R) {
+  const K = {}; if (R.tally) for (const c of R.tally.contests) { K[c.id] = {}; for (const o of c.options) K[c.id][o.id] = o.result; }
+  return `<div class="card"><h3>Find your code</h3><div class="row"><input id="myCode" placeholder="e.g. ABCDE FGHIJ KLMNO PQRST" style="flex:1"><button class="primary" onclick="findCode()">Find</button></div><div id="codeResult"></div></div>
+   <div class="card"><h3>Three numbers: hand count, scanner, cryptography</h3>${reportTable(R.manifest, R.closing_report.body, R.tally ? K : null)}
+   <p class="note">The official result is the hand count of paper (H). S and C are check numbers. If they differ, the triggers below fire.</p></div>${triggersCard(R)}`;
+}
+function findCode() {
+  const R = currentRecord(); const q = $('myCode').value.replace(/\s+/g, '').toUpperCase();
+  if (q.length < 6) return toast('Enter the whole code or at least the first 6 characters');
+  const found = R.records.filter(r => code20(r.code).startsWith(q));
+  const out = $('codeResult');
+  if (!found.length) { out.innerHTML = `<p class="bad"><b>Code not found.</b> If you are sure you cast this ballot, this is grounds for a complaint: check the code again and inform the organisers and observers.</p>`; return; }
+  out.innerHTML = found.map(r => {
+    if (r.state === 'CAST') return `<p class="ok"><b>✓ Found: ${fmtCode(code20(r.code))}</b> — the ballot was cast and is included in the count. The choice in it is encrypted; nobody but you knows it.</p>`;
+    const G = groupOf(R); const ctx = { Q: big(R.Q), K: R.K }; const v = verifyReveal(G, ctx, r);
+    if (v.err) return `<p class="bad"><b>Challenged ballot ${fmtCode(code20(r.code))}: the opening does NOT match</b> — ${esc(v.err)}. The device has been caught.</p>`;
+    const txt = v.plain.map(([c, o]) => { const mc = R.manifest.contests.find(x => x.id === c); return esc(mc.title) + ' — <b>' + esc(mc.options.find(x => x.id === o).title) + '</b>'; }).join('<br>');
+    return `<p class="ok"><b>Challenged ballot ${fmtCode(code20(r.code))}</b> — not counted. Your phone itself checked the revealed numbers. Encrypted inside was:<br>${txt}</p><p>Does it match what you marked? If not, the <b>device replaced the choice</b>: tell the observers.</p>`;
+  }).join('');
+}
+function vLevel2(R) {
+  return `<div class="card"><h3>A. Why votes can be added without opening them (small numbers)</h3>
+   <p class="note">The same formulas as in the real system, but in a small group: p = 23, g = 4 (the number 4 has “period” 11: 4¹¹ mod 23 = 1). Secret key s = 3, public key K = 4³ mod 23 = 18. Everything can be checked with a calculator.</p>
+   <div class="row">Votes of three voters for “Yes” (0 or 1): ${[0, 1, 2].map(i => `<select id="toy_v${i}"><option>0</option><option ${i !== 1 ? 'selected' : ''}>1</option></select>`).join(' ')}<button onclick="toyRun()">Encrypt and add</button></div><div id="toy" class="mono"></div></div>
+   <div class="card"><h3>B. Your ballot in the record tree</h3><p class="note">All records of the station are linked in a “hash tree”. Its root is printed in the closing report that the witnesses photographed. If even one record is removed or changed, the root changes.</p>
+   <div class="row"><input id="treeCode" placeholder="your code" style="flex:1"><button onclick="treePath()">Show the path</button></div><div id="tree" class="mono small"></div></div>
+   <div class="card"><h3>C. Fingerprint of the closing report</h3><p>Fingerprint of the published report:</p><div class="code">${fmtCode(fingerprint(R.closing_report))}</div>
+   <p>Compare with the witness’s photo. The witnesses submitted: ${R.witness_statements.map(w => `№ ${w.witness}: <code>${fmtCode(w.report_fingerprint)}</code>`).join(', ') || 'no statements'}.</p></div>`;
+}
+function toyRun() {
+  const p = 23n, g = 4n, s = 3n, K = 18n, q = 11n; const mp = (b, e) => modpow(b, e, p);
+  const vs = [0, 1, 2].map(i => BigInt($('toy_v' + i).value)); const rs = vs.map(() => BigInt(1 + Math.floor(Math.random() * 10)));
+  let A = 1n, B = 1n; const lines = [];
+  vs.forEach((v, i) => { const a = mp(g, rs[i]), b = mp(g, v) * mp(K, rs[i]) % p; A = A * a % p; B = B * b % p;
+    lines.push(`Voter ${i + 1}: vote ${v}, random r = ${rs[i]} → ciphertext (g^r, g^vote·K^r) = (4^${rs[i]}, 4^${v}·18^${rs[i]}) mod 23 = (${a}, ${b})`); });
+  const M = mp(A, s), inv = mp(M, p - 2n), gm = B * inv % p; let t = 0; let cur = 1n; while (cur !== gm && t < 11) { cur = cur * g % p; t++; }
+  lines.push(`<b>Multiply the ciphertexts</b> (nobody opens them): A = ${A}, B = ${B}`);
+  lines.push(`<b>The key holder</b> computes A^s = ${A}^3 mod 23 = ${M}; then B / A^s = ${gm}`);
+  lines.push(`Find which power of 4 gives ${gm}: 4^${t} mod 23 = ${mp(g, BigInt(t))} → <b>for “Yes” ${t} vote(s)</b>. Check: ${vs.join(' + ')} = ${vs.reduce((x, y) => x + y, 0n)}`);
+  lines.push('Note: each ciphertext on its own says nothing about the vote — because of the random r, the same vote is encrypted differently every time.');
+  $('toy').innerHTML = lines.join('<br>');
+}
+function treePath() {
+  const R = currentRecord(); const q = $('treeCode').value.replace(/\s+/g, '').toUpperCase();
+  const idx = R.records.findIndex(r => code20(r.code).startsWith(q)); if (q.length < 6 || idx < 0) return toast('Code not found');
+  const leaves = R.records.map(leafHash); let h = leaves[idx]; const path = auditPath(leaves, idx);
+  const lines = [`Leaf (hash of your record): ${bytesToHex(h).slice(0, 24)}…`];
+  path.forEach((st, i) => { h = st.side === 'R' ? nodeHash(h, st.hash) : nodeHash(st.hash, h); lines.push(`Step ${i + 1}: neighbouring node ${st.side === 'R' ? 'on the right' : 'on the left'} ${bytesToHex(st.hash).slice(0, 16)}… → SHA-256(01 ‖ ${st.side === 'R' ? 'mine ‖ neighbour' : 'neighbour ‖ mine'}) = ${bytesToHex(h).slice(0, 24)}…`); });
+  const ok = bytesToHex(h) === R.closing_report.body.records_root;
+  lines.push(`<b>Result: ${bytesToHex(h).slice(0, 24)}… ${ok ? '= the root in the signed report ✓' : '≠ the root in the report ✗'}</b>`);
+  lines.push(`Records at the station ${R.records.length}, steps ${path.length}: even with a million records there would be about 20.`);
+  $('tree').innerHTML = lines.join('<br>');
+}
+function vLevel3(R) {
+  return `<div class="card"><h3>Full verification</h3><p class="note">All proofs, signatures, codes, the record tree, the decryption of the result, witnesses and triggers are checked. An independent second implementation is the program <code>verify.py</code> (Python, standard library only): <code>python3 verify.py election-record.json</code>.</p>
+   <div class="btnrow"><button class="primary" onclick="runVerify()">Check everything</button><button onclick="runParams()">Check the group parameters (primality of p)</button>
+   <label class="filebtn">Compare with a copy of the “head” (mirror) <input type="file" accept=".json" onchange="loadMirror(this)"></label></div>
+   <div id="vprog"></div><ul id="vres" class="vres"></ul></div>`;
+}
+let MIRROR = null;
+function loadMirror(inp) { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const m = JSON.parse(r.result); MIRROR = m.head || m; toast('Copy of the “head” loaded: size ' + MIRROR.size); } catch (e) { toast('Could not read the file'); } }; r.readAsText(f); }
+async function runVerify(Rx, outId = 'vres', progId = 'vprog', mirror = MIRROR) {
+  const R = Rx || currentRecord(); const ul = $(outId); ul.innerHTML = ''; const t0 = performance.now();
+  const lv = { 1: 'l1', 2: 'l2', 3: 'l3' };
+  const ok = await verifyAll(R, GROUPS, s => { ul.insertAdjacentHTML('beforeend', `<li class="${s.ok ? 'ok' : 'bad'}"><span class="lvl ${lv[s.level]}">${s.level}</span> ${s.ok ? '✓' : '✗'} ${esc(s.name)}${s.detail && !s.ok ? '<br><span class="small">' + esc(s.detail) + '</span>' : ''}</li>`); },
+    tick, { mirrorHead: mirror, progress: (i, n) => { $(progId).innerHTML = `<progress value="${i}" max="${n}"></progress> ballot ${i} of ${n}`; } });
+  $(progId).innerHTML = `<p class="${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Everything matches' : '✗ Violations found'}</b> (${((performance.now() - t0) / 1000).toFixed(1)} s)</p>`;
+  return ok;
+}
+async function runParams() { const R = currentRecord(); $('vprog').innerHTML = 'Checking primality of p…'; await tick(); const t0 = performance.now(); const res = checkGroupParams(R.group, 8);
+  $('vres').innerHTML = res.map(([n, ok]) => `<li class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${esc(n)}</li>`).join(''); $('vprog').innerHTML = `Done in ${((performance.now() - t0) / 1000).toFixed(1)} s`; }
+
+// ---------- 7. Attack lab ----------
+const LAB = { base: null };
+const LAB_MANIFEST = { election_id: 'LAB', title: 'Teaching election for the lab', precinct: 'Station 1', kit: 'Kit A', contests: [
+  { id: 'C1', title: 'Chair', options: [{ id: 'C1-1', title: 'Anna' }, { id: 'C1-2', title: 'Boris' }, { id: 'C1-3', title: 'Vera' }] },
+  { id: 'C2', title: 'Adopt the statute?', options: [{ id: 'C2-1', title: 'Yes' }, { id: 'C2-2', title: 'No' }] }] };
+const ATTACKS = [
+  ['N1', 'A1. Replacing a ciphertext in a published record', 'Someone with access to the log replaces the encrypted vote in one record and re-signs the log in the operator’s name.'],
+  ['N2', 'A2. Deleting a record after closing', 'One cast ballot is quietly removed from the published data (the log operator colludes).'],
+  ['N3', 'A3. Injecting a “5 votes for one” record', 'An attacker without the devices’ keys adds a record that encrypts 5 instead of 0 or 1, with a forged proof.'],
+  ['N4', 'A4. Changing the result', '3 votes are added to one candidate in the published result C.'],
+  ['N5', 'A5. A key holder publishes a wrong decryption', 'One key holder publishes a random number instead of an honest partial decryption.'],
+  ['N6', 'A6. The scanner encrypts the wrong choice', 'A scanner backdoor encrypts a different option in half of the ballots but shows the right one on screen. 30% of voters press “Challenge”.'],
+  ['N7', 'A7. The scanner hides the vote in the proof (covert channel)', '300 “Yes/No” ballots. The backdoor chooses the number in the “simulated” branch so that it carries the vote. We compare: the scanner alone and through the control module (DP-1b).'],
+  ['N8', 'A8. Receipt cloning', 'The scanner gives the second voter the first voter’s receipt and replaces their vote. We compare: control module off and on.'],
+  ['N9', 'A9. Ballot stuffing at a station without a witness', 'A colluding commission casts 3 ballots for absent voters through the real kit and adjusts H. No witnesses.'],
+  ['N10', 'A10. The same stuffing with a witness', 'The same, but the witnesses kept their own turnout count.'],
+  ['N11', 'A11. Replacing a record after closing (with the devices’ keys)', 'An insider with the keys of both devices replaces a record and re-signs the closing report.'],
+  ['N12', 'A12. Forking the log', 'The operator shows some verifiers a different version of the log (with the replacement from A11). A participant has kept a copy of the “head”.'],
+];
+function rLab() {
+  return `<div class="card"><h3>Attack lab</h3><p class="note">Each attack corrupts a <b>copy</b> of a teaching election (or switches on a backdoor in a software device), and the verifier shows at which step it was caught. For speed, a 1,024-bit teaching group is used here; the algorithms are the same.</p>
+   <button class="primary" onclick="labBase()">${LAB.base ? 'Re-create' : 'Create'} a teaching election (20 voters)</button> <span id="labBaseInfo">${LAB.base ? 'ready: ' + LAB.base.R.records.length + ' records' : ''}</span></div>
+   ${ATTACKS.map(([id, t, d]) => `<div class="card attack"><h4>${t}</h4><p>${d}</p><button onclick="runAttack('${id}')">Run the attack</button><div id="at_${id}"></div></div>`).join('')}`;
+}
+async function labBase() { $('labBaseInfo').textContent = 'creating…'; await tick(); LAB.base = await simulateElection(GL, GROUPS.lab, { manifest: LAB_MANIFEST, N: 20, challengeRate: 0.1 }, (i, n) => { $('labBaseInfo').textContent = 'voter ' + i + ' of ' + n; }, tick); $('labBaseInfo').textContent = 'ready: ' + LAB.base.R.records.length + ' records'; }
+const clone = o => JSON.parse(JSON.stringify(o));
+async function verifySummary(R, el, mirror, extra = '', caughtWord = 'Caught.') {
+  const fails = []; const t0 = performance.now();
+  await verifyAll(R, GROUPS, s => { if (!s.ok) fails.push(s); }, tick, { mirrorHead: mirror });
+  const lvName = { 1: 'level 1 (without training)', 2: 'level 2', 3: 'level 3 (expert)' };
+  el.innerHTML = extra + (fails.length ? `<p class="ok"><b>${caughtWord}</b> Checks that fired:</p><ul class="vres">${fails.map(s => `<li class="bad"><span class="lvl l${s.level}">${s.level}</span> ✗ ${esc(s.name)} <span class="small">— ${lvName[s.level]}${s.detail ? ': ' + esc(s.detail) : ''}</span></li>`).join('')}</ul>`
+    : `<p class="bad"><b>No check fired.</b></p>`) + `<p class="small muted">Verification took ${((performance.now() - t0) / 1000).toFixed(1)} s</p>`;
+}
+async function runAttack(id) {
+  const el = $('at_' + id); el.innerHTML = '<p>Running…</p>'; await tick();
+  if (!LAB.base && !['N6', 'N7', 'N8', 'N9', 'N10'].includes(id)) await labBase();
+  const G = GL; const base = LAB.base; let R, st;
+  const firstCast = Rr => Rr.records.findIndex(r => r.state === 'CAST');
+  try {
+    if (id === 'N1') { R = clone(base.R); const i = firstCast(R); const s = R.records[i].contests[0].selections[0]; const r = G.rnd();
+      s.alpha = hx(G.pw(G.g, r)); s.beta = hx(G.mul(G.g, G.pw(big(R.K), r))); resignLog(G, base.st, R);
+      return verifySummary(R, el, null, `<p>Ciphertext replaced in record ${fmtCode(code20(R.records[i].code))}. The log was re-signed by the operator — the “head” is consistent with itself.</p>`); }
+    if (id === 'N2') { R = clone(base.R); const i = firstCast(R); const gone = code20(R.records[i].code); R.records.splice(i, 1); resignLog(G, base.st, R);
+      return verifySummary(R, el, null, `<p>Deleted record ${fmtCode(gone)}. A voter with this code will not find it at level 1.</p>`); }
+    if (id === 'N3') { R = clone(base.R); const r = G.rnd(), fake = keygen(G);
+      const rec = clone(R.records[firstCast(R)]); rec.contests[0].selections[0].alpha = hx(G.pw(G.g, r)); rec.contests[0].selections[0].beta = hx(G.mul(G.pw(G.g, 5n), G.pw(big(R.K), r)));
+      rec.code = bytesToHex(SHA256(utf8('fake' + Math.random()))); const { sigs, ...body } = rec; rec.sigs = { scanner: sign(G, fake.sk, body), control: sign(G, fake.sk, body) };
+      R.records.push(rec); R.records.sort((a, b) => a.code < b.code ? -1 : 1); resignLog(G, base.st, R);
+      return verifySummary(R, el, null, '<p>Added a record with “5 votes” and forged signatures.</p>'); }
+    if (id === 'N4') { R = clone(base.R); R.tally.contests[0].options[0].result += 3; resignLog(G, base.st, R); return verifySummary(R, el, null, '<p>3 votes added to the first candidate in the published result.</p>'); }
+    if (id === 'N5') { R = clone(base.R); R.tally.contests[0].options[1].partials[0].M = hx(G.pw(G.g, G.rnd())); resignLog(G, base.st, R); return verifySummary(R, el, null, '<p>Key holder 1 published a wrong partial decryption.</p>'); }
+    if (id === 'N6') {
+      const res = await simulateElection(G, GROUPS.lab, { manifest: LAB_MANIFEST, N: 20, mode: 'wrong', wrongRate: 0.5, challengeRate: 0.3 }, (i, n) => { el.innerHTML = '<p>Voting: ' + i + ' of ' + n + '…</p>'; }, tick);
+      const nch = res.R.records.filter(r => r.state === 'CHALLENGED').length;
+      return verifySummary(res.R, el, null, `<p>Voters challenged ${nch} ballots; in <b>${res.caught}</b> of them the content was not their choice — <b>the device is caught at level 1</b> (everyone sees this on their own phone). Still, ${res.wrongCast} replaced ballots went into the box: they are revealed by the difference between S and C (T3), and the result is taken from paper (H).</p>
+        <p class="small">Calculation: if a device replaces k ballots and each voter challenges with probability c, the probability that the replacement goes unnoticed is (1 − c)^k. For c = 0.3 and k = 5 this is 17%, for k = 20 it is 0.08%.</p>`);
+    }
+    if (id === 'N7') {
+      const m = { ...LAB_MANIFEST, contests: [LAB_MANIFEST.contests[1]] };
+      const st0 = newElection(G, GROUPS.lab, { manifest: m, participants: 10, guardianNames: ['1', '2', '3'], contributions: ['x'] }); const ctx = ctxOf(st0);
+      const N = 300; let hitA = 0, hitB = 0;
+      const decode = (al, c0, c1) => { const L = 2n * G.Hq('leak', big(al)); if (big(c0) === (L + 1n) % G.q) return 1; if (big(c1) === L % G.q) return 0; return Math.random() < 0.5 ? 1 : 0; };
+      for (let i = 0; i < N; i++) {
+        const v = Math.random() < 0.5 ? 1 : 0; const ch = [{ id: 'C2', options: [{ id: 'C2-1', v }, { id: 'C2-2', v: 1 - v }] }];
+        const a = scannerAlone(G, ctx, new Scanner(G, st0.K, 'leak'), ch)[0].selections[0]; if (decode(a.alpha, a.c0, a.c1) === v) hitA++;
+        const b = processBallot(G, ctx, new Scanner(G, st0.K, 'leak'), new ControlModule(G, st0.K), ch).contests[0].selections[0]; if (decode(b.alpha, b.c0, b.c1) === v) hitB++;
+        if (i % 10 === 9) { el.innerHTML = `<p>Ballot ${i + 1} of ${N}…</p>`; await tick(); }
+      }
+      el.innerHTML = `<table class="t3"><tr><th>Mode</th><th>Attacker guessed the vote</th></tr><tr class="bad"><td>Scanner alone</td><td><b>${hitA} of ${N}</b> (${Math.round(hitA / N * 100)}%)</td></tr><tr class="ok"><td>Scanner + control module (DP-1b)</td><td><b>${hitB} of ${N}</b> (${Math.round(hitB / N * 100)}%) — plain guessing</td></tr></table>
+        <p>All proofs are valid in both modes — ordinary verification does not see the backdoor. The control module neutralises it: after its re-randomisation the published numbers do not depend on what the scanner chose.</p>`; return;
+    }
+    if (id === 'N8') {
+      const st0 = newElection(G, GROUPS.lab, { manifest: LAB_MANIFEST, participants: 10, guardianNames: ['1', '2', '3'], contributions: ['x'] }); const ctx = ctxOf(st0);
+      const ch1 = randomChoices(LAB_MANIFEST);
+      const p1 = prepareBallot(G, st0, ch1, { alone: true }); const rec1 = finishBallot(G, st0, p1, 'CAST'); st0.records.push(clone(rec1)); // the second voter gets the same receipt
+      const dupAlone = code20(rec1.code);
+      const sc = new Scanner(G, st0.K); const pub = sc.commit(ch1); const cm1 = new ControlModule(G, st0.K), cm2 = new ControlModule(G, st0.K);
+      cm1.commitSeed(ctx); cm2.commitSeed(ctx); cm1.sanitize(ctx, pub); const chalB = cm2.sanitize(ctx, pub);
+      const finalB = cm2.finalize(ctx, sc.respond(chalB)); const codeB = code20(ballotCode(G, ctx, finalB, 1));
+      const sc2 = new Scanner(G, st0.K); const pub2 = sc2.commit(ch1); const cmA = new ControlModule(G, st0.K); cmA.commitSeed(ctx); const chA = cmA.sanitize(ctx, pub2); const codeA = code20(ballotCode(G, ctx, cmA.finalize(ctx, sc2.respond(chA)), 1));
+      const P = {}; for (const c of LAB_MANIFEST.contests) { P[c.id] = {}; for (const o of c.options) P[c.id][o.id] = 0; }
+      closePrecinct(G, st0, P, 2); const R0 = buildRecord(G, st0); const T19 = evaluateTriggers(R0).find(t => t.code === 'T19');
+      el.innerHTML = `<p><b>Module off:</b> both voters received the code ${fmtCode(dupAlone)}. Each will find “their” code, but it appears twice in the log → <span class="bad">trigger T19 ${T19.fired ? 'fired' : 'did not fire'}</span>.</p>
+        <p><b>Module on:</b> even if the scanner submits the same ciphertexts, the code is computed by the module after its re-randomisation: ${fmtCode(codeA)} and ${fmtCode(codeB)} — <span class="ok">the codes differ; giving two people the same receipt is impossible without collusion of the two manufacturers</span>.</p>`; return;
+    }
+    if (id === 'N9' || id === 'N10') {
+      const res = await simulateElection(G, GROUPS.lab, { manifest: LAB_MANIFEST, N: 20, stuff: 3, witnesses: id === 'N10' }, (i, n) => { el.innerHTML = '<p>Voting: ' + i + ' of ' + n + '…</p>'; }, tick);
+      return verifySummary(res.R, el, null, id === 'N9' ? '<p>All cryptographic checks <b>confirm</b> the stuffing: the ballots are real, went through the real kit, H was adjusted. There is nothing to catch — the system can only <b>announce</b> that the station is unwitnessed and its votes are enough to change the outcome (T15).</p>'
+        : '<p>Cryptography again confirms everything, but the witness counted 20 people while there are 23 records.</p>', id === 'N9' ? 'Not prevented, but announced.' : 'Caught.');
+    }
+    if (id === 'N11' || id === 'N12') {
+      st = clone(base.st); const Rorig = base.R;
+      const prep = prepareBallot(G, st, LAB_MANIFEST.contests.map(c => ({ id: c.id, options: c.options.map((o, k) => ({ id: o.id, v: k === 0 ? 1 : 0 })) })));
+      const i = st.records.findIndex(r => r.state === 'CAST'); const gone = code20(st.records[i].code);
+      st.records.splice(i, 1); finishBallot(G, st, prep, 'CAST'); st.S = clone(base.st.S);
+      const P = st.closing_report.body.manual_P, box = st.closing_report.body.ballots_in_box;
+      closePrecinct(G, st, P, box); runTally(G, st, { 1: base.st.shares[0], 3: base.st.shares[2] }); R = buildRecord(G, st);
+      if (id === 'N11') return verifySummary(R, el, null, `<p>Record ${fmtCode(gone)} was replaced with another; the report was re-signed with the devices’ keys. All signatures and proofs are valid.</p>`);
+      return verifySummary(R, el, Rorig.log.head, `<p>The verifier was shown the altered version. A participant kept a copy of the “head” of the real log: root ${short(Rorig.log.head.root)}.</p>`);
+    }
+  } catch (e) { el.innerHTML = '<p class="bad">Error: ' + esc(e.message) + '</p>'; console.error(e); }
+}
+
+// ---------- Printable materials ----------
+function rMaterials() {
+  return `<div class="card"><h3>Printable materials</h3><p>Press a button — a print window opens with only this material.</p>
+   <div class="btnrow"><button onclick="printMat('memo')">One-minute leaflet</button><button onclick="printMat('ballots')">Paper ballots</button>
+   <button onclick="printMat('cards')">Code cards (exchange box)</button><button onclick="printMat('survey')">Participant questionnaire</button><button onclick="printMat('script')">Facilitator’s script</button></div></div>
+   <div class="card"><h3>What to prepare for a session (20–50 people, 75–90 minutes)</h3><ul>
+   <li>A laptop with this file (no internet needed); a projector for the code board. For 40–50 people two laptops — two stations — are better.</li>
+   <li>A screen or corner for the booth; a box as ballot box; a box as exchange box for code cards.</li>
+   <li>Paper ballots for all participants + 10%; pens; code cards.</li>
+   <li>Numbers for participants (1…N) — for drawing witnesses; 3 volunteers as key holders.</li>
+   <li>Questionnaires (5 minutes at the end); a way for participants to get the election record file on their phones (messenger, group chat).</li></ul></div>`;
+}
+function printMat(kind) {
+  const m = APP.st ? APP.st.manifest : manifestFrom(APP.setupDraft || DEFAULT_SETUP);
+  const N = (APP.st && APP.st.lottery.participants) || (APP.setupDraft || DEFAULT_SETUP).N;
+  let html = '';
+  if (kind === 'memo') html = Array(2).fill(`<div class="pmemo"><h2>Your vote is secret — and it can be checked</h2><p>Your ballot is counted by hand and mixed with the others. The code on the screen does not contain your choice. You do not have to take a receipt, and you may take any receipt from the box at the exit — so nobody can demand your receipt from you. The number on the ballot is invisible and not linked to you.</p><p><b>Check:</b> after publication find your own (or any card you took) code on your phone. If you want to test the device’s honesty, press “Challenge”: the ballot will be opened and you will vote again.</p></div>`).join('');
+  if (kind === 'ballots') html = Array.from({ length: Math.min(N + 5, 120) }, () => `<div class="pballot"><h3>${esc(m.title)}</h3><p class="small">Put one mark in each question</p>${m.contests.map(c => `<p><b>${esc(c.title)}</b></p>${c.options.map(o => `<p class="pbox">☐ ${esc(o.title)}</p>`).join('')}`).join('')}</div>`).join('');
+  if (kind === 'cards') html = `<div class="pcards">${Array.from({ length: 24 }, () => `<div class="pcard">Ballot code<br><br>_____ _____ _____ _____<br><span class="small">This card can be exchanged in the box at the exit</span></div>`).join('')}</div>`;
+  if (kind === 'survey') html = Array(2).fill(`<div class="psurvey"><h3>Participant questionnaire (anonymous, 5 minutes)</h3><ol>
+   <li>Can anyone learn from the code on your receipt whom you voted for? ☐ yes ☐ no ☐ don’t know</li>
+   <li>Can you use the receipt to prove to another person how you voted? ☐ yes ☐ no ☐ don’t know</li>
+   <li>Who can decrypt an individual vote? ☐ any key holder ☐ only a collusion of at least two holders ☐ the organiser ☐ don’t know</li>
+   <li>If the device replaces a vote and you press “Challenge”, what happens? ☐ it is visible on any phone ☐ nothing is visible ☐ don’t know</li>
+   <li>If the electronic result differs from paper, which counts as the result? ☐ electronic ☐ hand count of paper ☐ don’t know</li>
+   <li>Did you check your code after voting? ☐ yes ☐ no ☐ didn’t understand how</li>
+   <li>Did you take someone else’s card from the box? ☐ yes ☐ no. Was it clear why the box is there? ☐ yes ☐ no</li>
+   <li>How much do you trust that the result reflects the participants’ votes? Before checking: 1 2 3 4 5. After checking: 1 2 3 4 5</li>
+   <li>(optional) Which option did you vote for in the first question? ____________</li>
+   <li>What was unclear? ______________________________________________</li></ol></div>`).join('');
+  if (kind === 'script') html = `<div class="pscript"><h2>Facilitator’s script (75–90 min)</h2><ol>
+   <li><b>0–10 min.</b> Why we are here: to test whether we can trust the result without trusting the organisers. Hand out the leaflet and read it aloud. Hand out numbers. Collect contributions to the draw (any words). 3 volunteers become key holders.</li>
+   <li><b>10–15 min.</b> “Setup” tab: key holders enter names and passwords; ceremony; announce the witnesses’ numbers. Witnesses receive a sheet for counting turnout.</li>
+   <li><b>15–40 min.</b> Voting: a poll worker hands out a paper ballot and presses “Issue a ballot”. The voter marks the paper and the screen, sees the code and decides: cast or challenge. Ask 3–5 people to challenge a ballot. Paper into the box; the code card optionally into the exchange box.</li>
+   <li><b>40–50 min.</b> End voting. Open the box, mix, count aloud, enter H. Print the report; witnesses enter their turnout count and photograph the fingerprint.</li>
+   <li><b>50–60 min.</b> Tally: two key holders enter passwords. Show the three numbers H, S, C. Publish and distribute the file. Participants look up their codes and the challenged ballots on their phones.</li>
+   <li><b>60–75 min.</b> Attack lab: A2 (deletion), A9/A10 (stuffing without and with a witness), A7 (covert channel), A6 (replacement in the scanner), A12 (forked log). For each, ask the room: “Do you think it will be caught?”</li>
+   <li><b>75–90 min.</b> Questionnaire (5 min), discussion. Record: voting time, how many people checked their code, how many challenged, how many took someone else’s card.</li></ol></div>`;
+  $('printArea').innerHTML = html; document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 500);
+}
+
+// ---------- start ----------
+load();
+if (EMBEDDED) { TAB = 'verify'; }
+$('orgToggle').onclick = () => { document.body.classList.toggle('org'); renderTabs(); };
+if (!EMBEDDED) $('orgToggle').style.display = 'none';
+renderTabs(); render();
+
+</script></body></html>

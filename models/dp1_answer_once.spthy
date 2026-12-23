@@ -1,0 +1,63 @@
+theory DP1_AnswerOnce
+/*
+  DP-1, symbolic model 1: "the scanner answers at most one challenge per first message".
+  Stage 2 of the "verification and recognition" programme. Tamarin 1.10.
+
+  Threat: honest scanner C4, MALICIOUS control module C4K (= the Dolev-Yao adversary,
+  who controls everything between scanner and publication). Election secret key honest.
+  Abstraction (symbolic, NOT probabilistic):
+    enc(v,r,K)      ElGamal encryption of vote v with randomness r
+    comm(r,t)       scanner's first proof message (opaque)
+    resp(v,r,t,c)   scanner's response to challenge c
+  Special soundness of the 0/1 proof is modelled by two extraction equations:
+  a first response resp(...) and a second response resp2(...) to a DIFFERENT challenge
+  (enforced by the Neq restriction) for the same (r,t) reveal the vote and r.
+  The vote is modelled as a fresh name, so "secrecy of v" means "the module cannot
+  learn the vote". Low-entropy guessing is out of scope of the symbolic model.
+
+  Run:  tamarin-prover --prove dp1_answer_once.spthy              (rule: answer once)
+        tamarin-prover --prove -D=MANY dp1_answer_once.spthy      (bug: answer many times)
+  Expected: vote_secrecy verified without MANY, falsified (attack trace) with MANY.
+*/
+begin
+
+functions: enc/3, pk/1, dec/2, open/2, comm/2, resp/4, resp2/4, exV/2, exR/2
+equations:
+  dec(enc(v, r, pk(sk)), sk) = v,
+  open(enc(v, r, k), r) = v,
+  exV(resp(v, r, t, c1), resp2(v, r, t, c2)) = v,
+  exR(resp(v, r, t, c1), resp2(v, r, t, c2)) = r
+
+rule Setup:
+  [ Fr(~sk) ] --[ OnlyOnce() ]-> [ !ElectionKey(pk(~sk)), Out(pk(~sk)) ]
+
+rule Scanner_First:
+  [ !ElectionKey(K), Fr(~id), Fr(~v), Fr(~r), Fr(~t) ]
+  --[ Vote(~id, ~v) ]->
+  [ ScanState(~id, ~v, ~r, ~t), Out(<~id, enc(~v, ~r, K), comm(~r, ~t)>) ]
+
+/* First (and, under the rule, only) answer: consumes the linear state. */
+rule Scanner_Respond:
+  [ ScanState(id, v, r, t), In(<id, c>) ]
+  --[ Answered(id, c) ]->
+  [ !Done(id, v, r, t, c), Out(resp(v, r, t, c)) ]
+
+#ifdef MANY
+/* Bug variant: the scanner keeps the state and answers a further, DIFFERENT challenge
+   for the same first message (e.g. a "retry" requested by the module). */
+rule Scanner_Respond_Again:
+  [ !Done(id, v, r, t, c1), In(<id, c2>) ]
+  --[ Neq(c1, c2), AnsweredAgain(id, c2) ]->
+  [ Out(resp2(v, r, t, c2)) ]
+
+restriction neq: "All x y #i. Neq(x, y) @ i ==> not (x = y)"
+#endif
+restriction one_setup: "All #i #j. OnlyOnce() @ i & OnlyOnce() @ j ==> #i = #j"
+
+lemma executable: exists-trace
+  "Ex id c #i. Answered(id, c) @ i"
+
+lemma vote_secrecy:
+  "All id v #i. Vote(id, v) @ i ==> not (Ex #j. K(v) @ j)"
+
+end
