@@ -1,0 +1,38 @@
+name: Review comment
+description: Point out an error, a gap or an unclear statement in the documents, proofs or code
+labels: ["review"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Document and section, or file and line (e.g. "dp1b-technical-note.md §6.5" or "demo/verify.py line 120")
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: Comment
+      description: What is wrong or unclear, and why
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity (your estimate)
+      options: [fatal, significant, minor, wording or translation]
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix (optional)
+  - type: dropdown
+    id: naming
+    attributes:
+      label: May we name you in REVIEW_LOG.md?
+      options: ["Yes, with my GitHub name", "Yes, with the name I give below", "No, list me as an anonymous reviewer"]
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name to use (optional)
